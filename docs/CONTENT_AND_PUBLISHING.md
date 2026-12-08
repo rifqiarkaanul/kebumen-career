@@ -1,9 +1,10 @@
 # Content production and Instagram publishing
 
 **Project:** Kebumen Career  
-**Version:** 0.1 · Draft untuk Phase 00  
+**Version:** 0.3 · Revised for Content Studio, JPEG-Only & Supabase Storage  
 **Date:** 9 December 2026  
-**Product reference:** [KEBUMEN_CAREER_PRD.md](KEBUMEN_CAREER_PRD.md)
+**Product reference:** [KEBUMEN_CAREER_PRD.md](KEBUMEN_CAREER_PRD.md)  
+**Dashboard reference:** [INTERNAL_DASHBOARD_SPEC.md](INTERNAL_DASHBOARD_SPEC.md) (§3.7–3.8)
 
 Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, bukan hasil audit atau keputusan final. Jika konflik dengan PRD, hentikan perubahan terkait dan catat keputusan yang dibutuhkan.
 
@@ -17,7 +18,9 @@ Two slots per day, not two guaranteed posts. Website receives approved jobs inde
 | Featured (post-MVP) | Sponsored label and approved content | No special bypass of validation |
 
 ## Render contract
-- 1080 × 1350 px, 4:5, proposed PNG/JPEG export; confirm actual accepted provider media type, byte-size and carousel limits at Phase 00. Convert to required format if needed.
+- **1080 × 1350 px, 4:5, standard sRGB JPEG (`.jpg`, max 8 MB) ONLY** — verified in Phase 00 (`P00-05`/`P00-06`): Official Meta Instagram Content Publishing API rejects PNG. Carousels capped at **2–10 items**.
+- Rendered deterministically via Playwright Chromium on GitHub Actions (`ubuntu-latest`, Node 22) and uploaded to **Supabase Free Storage** public HTTPS bucket (`90-day` retention cleanup). Manual design review in Content Studio (`/admin/content`) is optional unless automated render validation flags an issue.
+- Supports 9 publication states (`draft`, `ready`, `scheduled`, `publishing`, `published`, `failed`, `cancelled`, `skipped`, `reconcile_required`). Schedule targets 07:00 & 17:00 WIB accounting for GitHub Actions cron jitter.
 - HTML/CSS template uses local/pinned licensed fonts and trusted assets; Playwright screenshot only after fonts and images are ready. Escape all text; no third-party script, arbitrary remote URL, raw employer HTML or model-generated markup.
 - Proposed safe padding 72 px, max title 3–4 lines; verify with design templates. No arbitrary font shrink to fit. Use alternative layout/slide or review when text fails.
 - Check dimensions, byte size, text overflow, font fallback, missing images, contrast, and template/version. Automated checks plus targeted visual QA for template changes; do not require manual editing per post.

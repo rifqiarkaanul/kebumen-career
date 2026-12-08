@@ -1,7 +1,7 @@
 # Quality assurance and acceptance matrix
 
 **Project:** Kebumen Career  
-**Version:** 0.1 · Draft untuk Phase 00  
+**Version:** 0.3 · Revised for 9-Phase Roadmap & Internal Dashboard Observability  
 **Date:** 9 December 2026  
 **Product reference:** [KEBUMEN_CAREER_PRD.md](KEBUMEN_CAREER_PRD.md)
 
@@ -37,6 +37,8 @@ Deterministic automated tests for business rules, targeted integration and smoke
 | Q-23 | Backup restoration rehearsal | Restore verified in isolated environment |
 | Q-24 | Official single/carousel publishing | Authorized controlled real provider IDs and replay evidence |
 | Q-25 | External link and uploaded image payload | Safe URL and file validation, no SSRF/XSS |
+| Q-26 | Dashboard execution observability & stale detection | Real workflow run shows queued → running → step timeline → completed; dropped heartbeat transitions to `unknown_stale` and reconciles via GitHub API; zero fake progress % |
+| Q-27 | Admin RBAC & server-side GH Actions controls | Anonymous/non-admin denied on `/admin/*` & `/api/v1/admin/*`; dispatch/retry/cancel audit-logged; retries create zero duplicate jobs or IG posts |
 
-## Launch gate
-Phase 00–05 accepted, critical Q cases pass, no known critical security issues, current provider permissions and source coverage proven, budget approved, emergency pause tested, rollback/recovery documented. Seven-day controlled pilot is proposed: record each of 14 slots as confirmed published, eligible skip, failure or unresolved. Expected skips are not failures; an unresolved publish is not success. No critical operational failure in pilot, owner approves launch. 99% reliability target needs longer observation; do not claim statistically proven after one week. Report performance targets LCP ≤2.5s, INP ≤200ms, CLS ≤0.1 with available real-user data, distinguish lab metrics. QA sign-off: owner, date, environment, build commit, exceptions and follow-up actions.
+## Launch gate (Phase 08)
+Phases 00–07 accepted, critical Q-01–Q-27 cases pass, no known critical security issues, current provider permissions and source coverage proven, `$0` free-tier usage & retention verified, emergency pause tested, rollback/recovery documented. Seven-day controlled pilot (14 slots) completed without critical operational failure, manual visual QA by owner, and owner approves production launch. Advanced analytics must not block launch.

@@ -52,11 +52,10 @@ Decision(s) required from owner:
 Next agent / task / dependency:
 ```
 
-## 6. Initial T3 task: Phase 00
-- Gemini: research allowed local sources, verify proposed APIs and constraints, record provider costs and official docs, and flag unsupported assumptions.
-- ChatGPT or Codex: review research against PRD and Phase 00 gate; Codex or an assigned Gemini session may implement narrowly scoped sandbox proof-of-concept checks for extraction, storage, rendering and UI compatibility.
-- Controlled Instagram publication is not allowed without explicit owner approval. A dry run does not constitute live publishing evidence.
-- Store results under `docs/evidence/phase-00/`; update `PROGRESS_TRACKER.md` and `DECISION_LOG.md` only using verified results. Do not start Phase 01 before gate acceptance.
+## 6. Initial T3 task: Phase 00 (Revised v0.3 — Observability & Auth Gates)
+- Gemini: research free-tier stack & local sources, verify APIs and constraints, synchronize docs (`KEBUMEN_CAREER_PRD.md`, `INTERNAL_DASHBOARD_SPEC.md`, `AUTOMATION_OBSERVABILITY.md`), and flag unsupported assumptions.
+- ChatGPT or Codex: review revised v0.3 docs against PRD and Phase 00 gates (`P00-10` GitHub Actions dispatch + observability event persistence; `P00-11` Admin Auth & RBAC); implement narrowly scoped sandbox checks before advancing to Phase 02 Internal Dashboard Foundation.
+- Controlled Instagram publication (`P00-06`) remains in dry-run mode (`D-027`) until explicit owner approval. Store evidence under `docs/evidence/phase-00/`.
 
 ## 7. Workspace limitations
 T3's installed version, agent integrations, local repository permissions and automatic context loading have not been inspected. Verify them in the actual workspace; if a feature is unavailable, use explicit prompts and Git-backed handoff rather than assuming a product capability.

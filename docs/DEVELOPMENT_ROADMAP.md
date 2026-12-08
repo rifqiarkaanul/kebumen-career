@@ -1,32 +1,28 @@
-# Development roadmap (Revised v0.2 — Instagram-First, $0 Free-Tier MVP)
+# Development Roadmap (Revised v0.3 — 9-Phase Observability-First Sequence)
 
 **Project:** Kebumen Career  
-**Version:** 0.2 · Revised for Instagram-First & $0 Free-Tier Stack  
+**Version:** 0.3 · Revised 9-Phase Roadmap (`Phase 00` – `Phase 08`)  
 **Date:** 9 December 2026  
-**Product reference:** [KEBUMEN_CAREER_PRD_T3.md](KEBUMEN_CAREER_PRD_T3.md)
+**Product reference:** [KEBUMEN_CAREER_PRD.md](KEBUMEN_CAREER_PRD.md)
 
 Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, bukan hasil audit atau keputusan final. Jika konflik dengan PRD, hentikan perubahan terkait dan catat keputusan yang dibutuhkan.
 
-## Delivery sequence (Instagram-First)
-| Phase | Deliverable | Depends on | Exit evidence |
+## 9-Phase Delivery Sequence
+| Phase | Name | Depends On | Key Deliverables & Exit Evidence |
 |---|---|---|---|
-| 00 | Free-tier feasibility + PoCs + ADR | None | Authorized source, Gemini Free extraction (PII-stripped), Supabase Free DB+Storage+RLS, Playwright JPEG in GH Actions, IG API controlled test, Apps SDK UI build, $0 resource model |
-| 01 | Core foundation | 00 accepted | GitHub repo (`rifqiarkaanul`), reproducible install/build, Supabase Free `dev`/`prod` migrations + RLS + Storage bucket, GitHub Actions CI, Vercel Hobby staging smoke |
-| 02 | Job automation engine (GitHub Actions) | 01 | `discovery-pipeline.yml` (native HTTP/RSS, Gemini Free Tier, deterministic geo/dedupe/scam/expiry rules) + auto-publish approved jobs to DB |
-| 03 | Instagram content & publishing engine (Primary ~90% focus) | 02 | `instagram-publish.yml` + `daily-maintenance.yml`, deterministic JPEG templates, Supabase Storage upload + 90d cleanup, 2-slot schedule with cron-jitter grace window, replay safety, controlled single/carousel verification |
-| 04 | Lightweight public website directory | 02 + 03 gate | Homepage, `/jobs` search/filters, `/jobs/[slug]` detail + external apply + IG CTA, `/submit-job`, essential supporting pages, SEO, mobile/accessibility on Vercel Hobby |
-| 05 | Lightweight admin interface | 03 + 04 | Minimal Supabase Auth admin UI for monitoring, reviewing quarantined jobs, pausing/controlling IG publishing, and toggling sources (no complex dashboards) |
-| 06 | Reliability & controlled pilot launch | 01–05 | Security/RLS tests, cron-jitter & quota guardrails, backup rehearsal, 7-day controlled pilot (14 slots), owner launch approval |
-| 07 | Growth & monetization (Commercial Transition) | 06 accepted | Separate PRD + **mandatory commercial hosting upgrade** (Vercel Pro / Supabase Pro as needed) before paid listings or ads |
+| **Phase 00** | Research & Technical Validation | None | Verified free-tier stack, sources, Gemini Free extraction, Playwright JPEG, Instagram API specs/dry-run, `@openai/apps-sdk-ui`, GitHub Actions execution & **dispatch (`P00-10`)**, execution event persistence, dashboard progress monitoring, **admin auth/RBAC (`P00-11`)**, and monthly resource estimates. |
+| **Phase 01** | Core Foundation | Phase 00 accepted | Git repo (`rifqiarkaanul`), Next.js + TypeScript + `@openai/apps-sdk-ui`, Supabase foundational + observability schema, admin auth & `admin_users` RBAC, `.env.example`, GitHub Actions CI, Vercel Hobby staging, and public + `/admin/*` route skeleton. |
+| **Phase 02** | **Internal Dashboard Foundation** | Phase 01 | Dashboard shell & sidebar (`Workspace` + `System`), Overview (`/admin`), Automation Monitoring (`/admin/automation`), Execution Detail (`/admin/automation/[runId]`), execution event contracts, persistent monitoring, **safe test workflow connected end-to-end**, and all 11 UI states (incl. stale detection). *(Build observability BEFORE full pipeline).* |
+| **Phase 03** | Job Discovery & AI Processing | Phase 02 | Authorized source adapters, discovery schedules (`discovery-pipeline.yml`), PII-stripped Gemini extraction, 26-kecamatan geo/dedupe/scam/expiry validation, persistent job records, Job Management (`/admin/jobs`) & Source Management (`/admin/sources`) integrated with real execution progress. |
+| **Phase 04** | Automated Content Generation | Phase 03 | Kebumen Career visual identity, reusable `1080×1350` sRGB JPEG templates (single & ≤10 carousel), Playwright rendering, caption generation, Supabase Storage + render validation, Content Studio (`/admin/content`), and content execution events. |
+| **Phase 05** | Instagram Publishing & Scheduling | Phase 04 | Official Instagram API integration, publishing queue, 2 daily slots (07:00 & 17:00 WIB with cron-jitter grace window), single/carousel support, retries & `reconcile_required`, duplicate prevention, Publishing Management (`/admin/publishing`), and dashboard monitoring. *(No live IG publish without explicit owner authorization).* |
+| **Phase 06** | Public Website | Phase 03 + 05 gate | Lightweight public job directory: homepage (`/`), `/jobs` search & filters, `/jobs/[slug]` detail + external apply link, `/submit-job`, Instagram CTA, essential supporting pages, responsive layouts, and SEO (`JobPosting` JSON-LD for active jobs only). |
+| **Phase 07** | Operational Monitoring & Reliability | Phase 02–06 | Complete operational dashboard: structured Execution Logs (`/admin/logs`), Telegram Notifications (`/admin/notifications`), Resource Usage (`/admin/usage`), supported automation controls (trigger/retry/cancel/pause/resume), lightweight Analytics (`/admin/analytics`), retention & cleanup policies, stale reconciliation, and failure-recovery tests. |
+| **Phase 08** | Testing & Production Launch | Phase 01–07 | End-to-end testing, security & RBAC audit, automation reliability, publishing idempotency, resource consumption audit, manual visual QA by owner, controlled **7-day operational pilot** (14 slots), critical issue resolution, and production deploy after owner approval. *(Advanced analytics must not block launch).* |
 
-## Work packages
-- **P00-A:** repo/runtime inventory (`PASS`), authorized source registry (`PARTIAL`). **P00-B:** Gemini Free Tier extraction + Supabase Free DB/RLS/Storage PoC. **P00-C:** Playwright JPEG render in GitHub Actions + owner-approved Instagram controlled test. **P00-D:** isolated `@openai/apps-sdk-ui` + Next.js build spike. **P00-E:** free-tier usage model + ADR sign-off.
-- **P01-A:** Git init (`rifqiarkaanul`), lockfile, `.env.example`, GitHub Actions CI. **P01-B:** Supabase Free migrations, RLS, Storage bucket. **P01-C:** shared Zod domain schemas & state machine. **P01-D:** Vercel Hobby staging deploy smoke.
-- **P02-A:** native HTTP/RSS discovery adapters (no paid crawler). **P02-B:** PII-stripped Gemini Free Tier extraction. **P02-C:** deterministic geo/dedupe/scam/expiry engine. **P02-D:** `discovery-pipeline.yml` + Telegram alerts.
-- **P03-A:** deterministic 1080×1350 sRGB JPEG templates + overflow validation. **P03-B:** atomic DB slot reservation + Supabase Storage upload + 90d cleanup. **P03-C:** Official Instagram API adapter + `reconcile_required` + 60-day token refresh. **P03-D:** `instagram-publish.yml` + `daily-maintenance.yml` (expiry, health, backup, daily summary).
-- **P04-A:** mobile-first homepage, `/jobs`, `/jobs/[slug]` + IG CTA. **P04-B:** `/submit-job`, report job, essential legal/info pages. **P04-C:** SEO (`JobPosting` JSON-LD for active jobs only) & WCAG 2.2 AA check.
-- **P05-A:** admin auth + monitoring summary. **P05-B:** quarantined job review + approve/reject/unpublish. **P05-C:** publishing queue preview, pause switch, source enable/disable.
-- **P06-A:** automated rule & RLS tests. **P06-B:** failure/cron-jitter/backup rehearsal. **P06-C:** 7-day controlled pilot. **P06-D:** owner launch approval.
+*Post-MVP (Growth & Monetization): Separate product scope after Phase 08 stabilization; requires mandatory commercial hosting upgrade (e.g., Vercel Pro) before paid listings or ads.*
 
 ## Rules
-Do not advance a phase simply because files exist. Free-tier compatibility is not considered verified until live sandbox runs pass. No paid subscriptions or live Instagram publishing without explicit owner approval.
+- Preserve existing valid Phase 01/02 code already in the repository (`packages/domain`, `packages/pipeline`, `apps/web`, `supabase/migrations/0001_initial_schema.sql`), integrating and aligning it with the 9-phase sequence rather than restarting from scratch.
+- Do not mark untested capabilities (such as GitHub Actions server-side dispatch, execution event persistence, or admin RBAC) as verified without recorded evidence.
+- Do not provision paid resources, deploy production infrastructure, or publish live Instagram content without explicit owner approval.

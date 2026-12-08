@@ -4,7 +4,7 @@
 **Phase:** Phase 00 — Research & Technical Validation  
 **Revision:** `v0.2` (2026-12-09, Asia/Jakarta) — Revised per owner product & infrastructure pivot  
 **Author:** Gemini (T3 Research & Technical Validation Session)  
-**Product Reference:** [KEBUMEN_CAREER_PRD_T3.md](../../KEBUMEN_CAREER_PRD_T3.md)  
+**Product Reference:** [KEBUMEN_CAREER_PRD.md](../../KEBUMEN_CAREER_PRD.md)  
 **Gate Status:** `IN_PROGRESS` (Free-tier research complete; sandbox PoC spikes `P00-03`–`P00-07`, `P00-09`, GitHub Actions dry-run validation, and owner-approved controlled Instagram test `P00-06` remain required before declaring compatibility verified or accepting Phase 00)
 
 > **Historical Evidence Note:** Initial `v0.1` research (2026-12-09) evaluated the earlier paid-infrastructure stack (Vercel Pro, Supabase Pro, Hetzner/DO VPS, Docker, self-hosted n8n, Cloudflare R2, Firecrawl). Those findings are preserved in [COST_MODEL.md](COST_MODEL.md) (Historical Appendix) and [DECISION_LOG.md](../../DECISION_LOG.md) as superseded baselines.

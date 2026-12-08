@@ -3,13 +3,13 @@
 | Field | Detail |
 | --- | --- |
 | Product name | Kebumen Career |
-| Version | 1.1 (Revised: Instagram-First, $0 Free-Tier MVP) |
+| Version | 2.0 (Revised: 3-Pillar Instagram-First + Mandatory Internal Dashboard + Free-Tier MVP) |
 | Date | 9 December 2026 |
-| Status | Draft – Revised for Phase 00 Validation |
+| Status | Revised — Ready for Phase 00 Observability Validation |
 | Product type | Instagram-First Automated Local Job Media Platform |
 | Target market | Kabupaten Kebumen, Jawa Tengah, Indonesia |
-| Platform | Instagram (Primary ~90% operational focus) & Lightweight Supporting Web Directory |
-| Product approach | Instagram-First, Automation-First, Zero-Cost Non-Commercial MVP |
+| Platform | Instagram (Primary ~90% focus), Internal Dashboard (Mandatory Control Center), Lightweight Public Website |
+| Product approach | Instagram-First, Observability-First Automation, Free-Tier Non-Commercial MVP |
 | Timezone | Asia/Jakarta (WIB) |
 
 > Dokumen ini merupakan single source of truth untuk product planning, UI/UX design, technical architecture, development, QA, dan peluncuran Kebumen Career. Gunakan dokumen ini sebagai acuan untuk Gemini dan ChatGPT atau Codex melalui workspace T3. Keputusan teknis dan target yang belum tervalidasi merupakan proposed requirements, bukan klaim bahwa sistem sudah berfungsi.
@@ -49,11 +49,13 @@
 
 ## 01. Product Overview
 
-Kebumen Career adalah **Instagram-first automated local job media platform** yang membantu masyarakat Kabupaten Kebumen menemukan peluang kerja lokal, bukan full-scale recruitment platform.
+Kebumen Career adalah **Instagram-first automated local job media platform** untuk masyarakat Kabupaten Kebumen yang berdiri di atas **tiga pilar utama**:
 
-Sekitar **90% fokus operasional** diarahkan pada otomatisasi produksi konten, validasi, penjadwalan, dan publikasi Instagram. Website berfungsi sebagai **lightweight supporting job directory** untuk menampung detail lowongan, tautan lamaran eksternal resmi, pencarian sederhana, dan form pengiriman lowongan dari perusahaan/UMKM.
+1. **Instagram:** Kanal distribusi konten utama (~90% fokus operasional harian).
+2. **Internal Dashboard (Mandatory Core MVP):** Pusat kendali dan observabilitas menyeluruh untuk memantau seluruh siklus hidup otomasi (dari discovery, ekstraksi AI, validasi, pembuatan poster/caption, hingga publikasi Instagram) tanpa harus membuka GitHub Actions, Supabase, Gemini, atau Meta Developer Dashboard secara terpisah.
+3. **Public Website:** Direktori lowongan pendukung yang ringan (lightweight) untuk menampilkan detail lowongan terverifikasi dan mengarahkan pelamar ke kanal lamaran resmi.
 
-Platform menggunakan AI dan scheduled automation dengan target **biaya infrastruktur $0/bulan (free tier)** pada tahap awal non-commercial MVP.
+Platform menggunakan arsitektur free-tier-first dengan target biaya infrastruktur `$0/bulan` pada tahap awal non-commercial MVP.
 
 ### Product Vision
 
@@ -513,20 +515,28 @@ Timezone: Asia/Jakarta.
 
 Target normal adalah maksimal 60 scheduled posts dalam bulan dengan 30 hari, bukan kewajiban untuk memublikasikan 60 post jika kualitas konten tidak memenuhi standar.
 
-## 12. Admin Dashboard (Lightweight MVP Scope)
+## 12. Internal Dashboard (Mandatory Core MVP Control Center)
 
 ### Objective
 
-Memberikan antarmuka admin yang ringan (lightweight) hanya untuk monitoring, review lowongan yang dikarantina, dan kontrol publikasi Instagram — tanpa membangun dashboard analitik atau sistem manajemen kompleks pada MVP.
+Menjadi pusat kendali operasional utama bagi pemilik platform agar dapat memahami kondisi menyeluruh sistem dari job discovery hingga publikasi Instagram, tanpa harus membuka GitHub Actions, Supabase, Gemini, atau Meta Developer Dashboard secara terpisah. Spesifikasi detail terdapat pada [INTERNAL_DASHBOARD_SPEC.md](INTERNAL_DASHBOARD_SPEC.md) dan [AUTOMATION_OBSERVABILITY.md](AUTOMATION_OBSERVABILITY.md).
 
-### Core Lightweight Admin Capabilities
+### Application Routes (Single Next.js App — Authenticated Admin Only)
 
-- **Monitoring Ringkas:** Total active jobs, quarantined jobs (`needs_review`), status slot publikasi hari ini (`07:00` / `17:00` WIB), dan status workflow/error terakhir.
-- **Quarantine & Job Review:** Melihat daftar lowongan berisiko/belum lengkap, memeriksa bukti sumber asli, dan melakukan approve, reject, unpublish, atau mark expired dengan alasan tercatat.
-- **Publishing Control:** Melihat antrean/riwayat publikasi, preview poster & caption yang dihasilkan, membatalkan slot, pause/resume publikasi global, dan memicu rekonsiliasi/retry aman.
-- **Source & Basic Settings:** Mengaktifkan/menonaktifkan sumber yang diizinkan, mengatur jadwal/pause, dan memantau penggunaan free-tier quota.
+- `/admin` — Overview (metrik aktual harian/mingguan, workflow aktif, jadwal publikasi berikutnya, error kritis, konsumsi resource & estimasi biaya).
+- `/admin/automation` — Automation Monitoring (modul prioritas tertinggi: status seluruh workflow, 11 state eksekusi, pembedaan running vs stale/disconnected, kontrol manual trigger/retry/cancel/pause/resume).
+- `/admin/automation/[runId]` — Workflow Execution Detail (timeline langkah-per-langkah, progress terukur tanpa persentase palsu, log terstruktur tersanitasi, referensi GitHub Actions run, riwayat retry).
+- `/admin/jobs` — Job Management (pencarian/filter, validasi, duplikasi, edit, approve karantina, reject, unpublish, mark expired, review laporan).
+- `/admin/sources` — Data Source Management (sumber terdaftar, izin, kesehatan sumber, enable/disable, manual trigger).
+- `/admin/content` — Content Studio (preview poster 1080×1350 JPEG, carousel, caption, validasi render, regenerasi, edit caption, exclude lowongan; review bersifat opsional kecuali ada peringatan validasi).
+- `/admin/publishing` — Publishing Management (kalender, antrean, riwayat 2 slot harian 07:00 & 17:00 WIB, 9 state publikasi, media ID, permalink, rekonsiliasi).
+- `/admin/analytics` — Lightweight Analytics (metrik Instagram resmi bila tersedia, klik website/apply, metrik operasional; tanpa infrastruktur analitik mahal; tidak memblokir launch).
+- `/admin/logs` — Execution Logs terstruktur (filter workflow, run, tanggal, severity; retensi terkonfigurasi).
+- `/admin/notifications` — Riwayat & konfigurasi notifikasi Telegram untuk kegagalan kritis/anomali.
+- `/admin/usage` — Resource Usage (GitHub Actions minutes/artifacts, Supabase DB/Storage/bandwidth, Gemini requests/tokens, Vercel, Instagram API; bedakan data provider vs estimasi lokal).
+- `/admin/settings` — Centralized Configuration (jadwal, frekuensi, workflow aktif, template, batas resource, pause/resume; tanpa menampilkan raw credentials).
 
-Admin dashboard hanya dapat diakses oleh authorized administrator melalui Supabase Auth. Fitur kompleks (employer dashboard, applicant tracking, pembayaran, analitik lanjutan) dikeluarkan dari MVP.
+Akses `/admin/*` wajib diautentikasi dan diotorisasi melalui `admin_users` (server-side check + RLS). Pengguna publik tidak pernah boleh mengakses data, log, atau kredensial internal.
 
 ## 13. UI/UX Design Requirements
 
@@ -795,108 +805,19 @@ Baseline growth metrics dikumpulkan setelah peluncuran sebelum menetapkan target
 - CLS: ≤ 0.1.
 - Performance dinilai menggunakan real-user data ketika data yang cukup tersedia.
 
-## 20. Development Roadmap
+## 20. Development Roadmap (Revised 9-Phase Sequence)
 
-### Phase 00: Research & Technical Validation
+Rincian lengkap milestone dan exit gate terdapat pada [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 
-- Identify accessible authorized job sources (no paid crawling services).
-- Verify data collection permissions and robots.txt.
-- Validate GitHub Actions free-tier limits, cron jitter, concurrency, and monthly minute budget.
-- Validate Gemini API Free Tier structured extraction (with PII minimization) on Indonesian job postings.
-- Validate Supabase Free (PostgreSQL + Auth + Storage public JPEG URL + RLS).
-- Validate Playwright 1080×1350 sRGB JPEG poster rendering in GitHub Actions.
-- Validate Official Instagram API (single-image JPEG and ≤10-slide carousel controlled test).
-- Validate OpenAI Apps SDK UI (`@openai/apps-sdk-ui`) with Next.js on Vercel Hobby.
-- Estimate free-tier monthly resource consumption and $0/mo guardrails.
-- Finalize lightweight architecture and decision log.
-
-**Deliverable:** Technical feasibility report dan architecture decision record.
-
-### Phase 01: Core Foundation
-
-- Initialize GitHub repository.
-- Setup Next.js project.
-- Setup TypeScript and Tailwind.
-- Integrate OpenAI Apps SDK UI.
-- Setup Supabase database.
-- Configure authentication and security.
-- Setup development and production environments.
-- Setup cloud infrastructure.
-
-**Deliverable:** Working application foundation.
-
-### Phase 02: Job Automation Engine
-
-- Implement source management.
-- Implement automated job discovery.
-- Implement AI extraction.
-- Implement validation rules.
-- Implement duplicate detection.
-- Implement expiration detection.
-- Implement automatic job publication.
-
-**Deliverable:** Automated job collection pipeline.
-
-### Phase 03: Content & Publishing Engine
-
-- Establish Instagram visual identity.
-- Build reusable poster templates.
-- Implement Playwright rendering.
-- Implement automated caption generation.
-- Setup media storage.
-- Implement publishing queue.
-- Integrate official Instagram API.
-- Configure twice-daily publishing.
-
-**Deliverable:** End-to-end automated Instagram publishing.
-
-### Phase 04: Public Website
-
-- Build homepage.
-- Build job listing and filters.
-- Build job detail.
-- Build employer submission.
-- Build supporting pages.
-- Implement SEO foundation.
-- Optimize responsive experience.
-
-**Deliverable:** Production-ready public website.
-
-### Phase 05: Admin Dashboard
-
-- Build overview dashboard.
-- Build job management.
-- Build source management.
-- Build content preview.
-- Build publishing calendar.
-- Build workflow monitoring.
-- Build operational settings.
-
-**Deliverable:** Centralized platform management interface.
-
-### Phase 06: Reliability & Launch
-
-- Test complete end-to-end workflow.
-- Test invalid and duplicate data.
-- Test API failures.
-- Test recovery mechanism.
-- Test expired job handling.
-- Perform security review.
-- Verify accessibility.
-- Optimize operational costs.
-- Run staging and controlled publishing.
-- Validate production readiness.
-
-**Deliverable:** Production-ready Kebumen Career.
-
-### Phase 07: Growth & Monetization
-
-- Introduce featured listings.
-- Introduce employer dashboard.
-- Integrate payments.
-- Improve analytics.
-- Expand authorized job sources.
-- Evaluate geographic expansion.
+- **Phase 00 — Research & Technical Validation:** Validasi arsitektur free-tier, sumber lowongan, Gemini extraction, Playwright JPEG rendering, Instagram API, `@openai/apps-sdk-ui`, GitHub Actions execution & dispatch, execution event persistence, dashboard progress monitoring, admin auth/RBAC, dan estimasi resource bulanan.
+- **Phase 01 — Core Foundation:** Git repo (`rifqiarkaanul`), Next.js + TypeScript + `@openai/apps-sdk-ui`, Supabase schema & admin auth/RBAC, env config, GitHub Actions CI, Vercel Hobby staging, dan struktur route publik & `/admin/*`.
+- **Phase 02 — Internal Dashboard Foundation:** Dashboard shell & sidebar, Overview, Automation module, Execution Detail (`/admin/automation/[runId]`), execution event contracts, persistent monitoring, koneksi test workflow nyata, dan seluruh UI states (termasuk stale detection).
+- **Phase 03 — Job Discovery & AI Processing:** Source adapters, jadwal discovery, Gemini extraction, validasi geografis/duplikasi/scam/expiry, persistensi job, integrasi Job & Source Management ke dashboard, dan pelaporan progress nyata.
+- **Phase 04 — Automated Content Generation:** Identitas visual, template poster 1080×1350 JPEG, Playwright rendering, caption generation, Supabase Storage + render validation, Content Studio (`/admin/content`), dan execution events.
+- **Phase 05 — Instagram Publishing & Scheduling:** Official Instagram API, publishing queue, 2 slot harian (07:00 & 17:00 WIB), single/carousel, retry & reconciliation, duplicate prevention, calendar/history (`/admin/publishing`), dan dashboard monitoring. *(Tanpa live publish sebelum izin eksplisit owner).*
+- **Phase 06 — Public Website:** Homepage, `/jobs`, search & filter, `/jobs/[slug]`, external apply link, `/submit-job`, Instagram CTA, responsive layout, dan SEO foundation.
+- **Phase 07 — Operational Monitoring & Reliability:** Melengkapi logs, notifications, resource usage, supported automation controls, lightweight analytics, retention/cleanup policies, stale reconciliation, dan uji pause/resume/retry/recovery.
+- **Phase 08 — Testing & Production Launch:** End-to-end testing, verifikasi security/RBAC, reliability, idempotency, resource consumption, manual visual QA, controlled 7-day operational pilot, dan production deploy setelah persetujuan owner. *(Analitik lanjutan tidak memblokir launch).*
 
 ## 21. Risks & Mitigation
 
@@ -991,18 +912,17 @@ flowchart TD
 
 ## 25. Development Progress Tracker
 
-**Initial progress:** 0 of 8 phases completed (0%). Checklist ini merupakan baseline perencanaan, bukan hasil audit repository atau implementasi.
+Status progres aktual dipelihara secara dinamis di [PROGRESS_TRACKER.md](PROGRESS_TRACKER.md) (mengikuti 9 fase revisi `Phase 00` – `Phase 08`).
 
-- [ ] **Phase 00** — Research & Technical Validation
+- [ ] **Phase 00** — Research & Technical Validation *(re-opened for observability & dispatch validation `P00-10`/`P00-11`)*
 - [ ] **Phase 01** — Core Foundation
-- [ ] **Phase 02** — Job Automation Engine
-- [ ] **Phase 03** — Content & Publishing Engine
-- [ ] **Phase 04** — Public Website
-- [ ] **Phase 05** — Admin Dashboard
-- [ ] **Phase 06** — Reliability & Launch
-- [ ] **Phase 07** — Growth & Monetization (post-MVP)
-
-Update checklist setelah deliverable masing-masing phase selesai dan acceptance criteria terpenuhi. Phase 00–06 menjadi scope MVP; Phase 07 merupakan pengembangan setelah MVP.
+- [ ] **Phase 02** — Internal Dashboard Foundation
+- [ ] **Phase 03** — Job Discovery & AI Processing
+- [ ] **Phase 04** — Automated Content Generation
+- [ ] **Phase 05** — Instagram Publishing & Scheduling
+- [ ] **Phase 06** — Public Website
+- [ ] **Phase 07** — Operational Monitoring & Reliability
+- [ ] **Phase 08** — Testing & Production Launch
 
 ## 26. Technical References
 

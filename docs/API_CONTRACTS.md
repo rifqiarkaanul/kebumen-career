@@ -1,51 +1,42 @@
-# API and event contracts
+# API & Event Contracts (Revised v0.3 — Internal Dashboard & Observability)
 
 **Project:** Kebumen Career  
-**Version:** 0.2 · Revised for Lightweight Directory & GitHub Actions  
+**Version:** 0.3 · Revised for Internal Dashboard Controls & Execution Events  
 **Date:** 9 December 2026  
-**Product reference:** [KEBUMEN_CAREER_PRD_T3.md](KEBUMEN_CAREER_PRD_T3.md)
+**Product reference:** [KEBUMEN_CAREER_PRD.md](KEBUMEN_CAREER_PRD.md)
 
-Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, bukan hasil audit atau keputusan final. Jika konflik dengan PRD, hentikan perubahan terkait dan catat keputusan yang dibutuhkan.
+Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, bukan hasil audit atau keputusan final.
 
-## Conventions
-Proposed versioned server endpoints. JSON UTF-8, timestamps ISO 8601 UTC, local dates `YYYY-MM-DD`, opaque UUIDs, bounded payloads. No raw provider response or private fields in public DTOs. Validate input and output against shared runtime schemas. Final framework paths may differ; preserve semantics.
-
-| Method and route | Actor | Contract |
+## 1. Public Endpoints (Lightweight Directory)
+| Method & Route | Actor | Contract |
 |---|---|---|
-| GET /api/v1/jobs | Public | q, district, category, type, education, cursor, limit; eligible rows only; deterministic published_at/id sort |
-| GET /api/v1/jobs/:slug | Public | Public detail or safe 404/expired representation; never raw record |
-| POST /api/v1/submissions | Public | Validated employer details + attestation; returns receipt, not approval |
-| POST /api/v1/jobs/:id/reports | Public | Reason code, optional message/contact; rate-limited |
-| GET /api/v1/admin/jobs | Admin | Filter states, cursor, evidence summaries |
-| POST /api/v1/admin/jobs/:id/actions | Admin | approve/reject/withdraw/expire + reason + expected version |
-| GET /api/v1/admin/queue | Admin | Slot, job snapshot, state, retry/reconcile status |
-| POST /api/v1/admin/queue/:id/actions | Admin | cancel/retry/reconcile (state-aware, no blind publish) |
-| POST /api/v1/admin/sources/:id/actions | Admin | enable/disable/trigger; permission gate |
-| POST /api/v1/admin/settings | Admin | Validated nonsecret setting patch (e.g., global publishing pause, schedule), expected version and audit |
-| GitHub Actions Direct DB / Dispatch | Pipeline | Scheduled workflows write directly to Supabase via server-only `SUPABASE_SECRET_KEY`; optional `repository_dispatch` for admin manual trigger (no public internal webhook needed) |
+| `GET /api/health` | Public | Safe status check (`status`, `timezone`, `publishingEnabled`, `timestamp`); zero secrets |
+| `GET /api/v1/jobs` | Public | `q`, `district`, `category`, `type`, `education`, `cursor`, `limit` (default 20, max 50); eligible rows only |
+| `GET /api/v1/jobs/:slug` | Public | Safe public DTO or 404/expired notice; never raw source record |
+| `POST /api/v1/submissions` | Public | Zod-validated employer submission + `attestedAccurate: true`; rate-limited; returns receipt |
+| `POST /api/v1/jobs/:id/reports` | Public | Reason code + optional description; rate-limited |
 
-Proposed default pagination: 20, max 50; validate during implementation. Cursor opaque; prevent arbitrary DB field selection. Mutations use idempotency key where applicable, version conflict 409, authorization 401/403, validation 400/422, rate limit 429, unavailable 503. Avoid leaking existence of private records.
-
-## Example public DTO (synthetic)
-```json
-{"id":"example-id","slug":"contoh-staf-toko","title":"Staf Toko","companyName":"Perusahaan Contoh","location":"Kebumen","district":null,"employmentType":null,"salary":null,"deadline":null,"sourceUrl":"https://example.com/job","publishedAt":"2026-12-09T00:00:00Z"}
-```
-Example only, never published as a real vacancy. Full detail adds sanitized descriptions, requirements, application method/target and provenance. Use safe outbound links; allow only approved schemes and validate destinations.
-
-## Error envelope
-```json
-{"error":{"code":"VERSION_CONFLICT","message":"Data telah berubah. Muat ulang sebelum melanjutkan.","requestId":"example-request"}}
-```
-
-## Domain events
-| Event | Producer | Consumer |
+## 2. Internal Dashboard Endpoints (`/api/v1/admin/*` — Server-Side Admin Auth + `admin_users` RBAC Required)
+| Method & Route | Dashboard Module | Contract & Safeguards |
 |---|---|---|
-| source.record_discovered | WF-01/11 | WF-02 |
-| job.extracted | WF-02 | WF-03 |
-| job.validated | WF-03 | WF-04 |
-| job.published / job.withdrawn | WF-04/07/admin | Cache invalidation, eligibility |
-| content.prepared | WF-05 | WF-06 |
-| publication.confirmed | WF-06 | History, metrics |
-| workflow.failed | Any | WF-09/10 |
+| `GET /api/v1/admin/overview` | `/admin` | Live DB aggregates (jobs, active/stale runs, next IG slot, errors, usage summary); zero hardcoded stats |
+| `GET /api/v1/admin/automation` | `/admin/automation` | Registered workflows, latest runs, 11 states, stale check, supported controls matrix |
+| `GET /api/v1/admin/automation/:runId` | `/admin/automation/[runId]` | Run header, ordered `automation_run_steps`, sanitized logs, retry lineage, GH Actions link |
+| `POST /api/v1/admin/automation/:workflowKey/dispatch` | Controls | Server-side GitHub Actions `workflow_dispatch` proxy; creates `queued` run record + `audit_logs`; rejects if unsupported |
+| `POST /api/v1/admin/automation/:runId/retry` | Controls | Dispatches idempotent retry referencing `parent_run_id`; never duplicates jobs or IG posts |
+| `POST /api/v1/admin/automation/:runId/cancel` | Controls | Server-side GitHub Actions cancel proxy for supported running jobs; audits action |
+| `PATCH /api/v1/admin/automation/:workflowKey` | Controls | Enable/disable workflow or update non-secret schedule/config + `audit_logs` |
+| `GET /api/v1/admin/jobs` & `POST /api/v1/admin/jobs/:id/actions` | `/admin/jobs` | Filter all states; approve/reject/edit/unpublish/expire + reason + expected version (`409` on conflict) |
+| `GET /api/v1/admin/sources` & `POST /api/v1/admin/sources/:id/actions` | `/admin/sources` | Source health, enable/disable, manual trigger (only for `approved` sources) |
+| `GET /api/v1/admin/content` & `POST /api/v1/admin/content/:id/actions` | `/admin/content` | Poster/carousel/caption previews; regenerate poster/caption, edit caption, exclude job, cancel |
+| `GET /api/v1/admin/publishing` & `POST /api/v1/admin/publishing/:id/actions` | `/admin/publishing` | Calendar/queue/history; cancel/reconcile/safe retry (no blind publish on `reconcile_required`) |
+| `GET /api/v1/admin/analytics` | `/admin/analytics` | Lightweight operational/web/IG metrics with explicit `sourceType` (`provider_reported` / `local_estimate` / `unavailable`) |
+| `GET /api/v1/admin/logs` | `/admin/logs` | Paginated `automation_events` filtered by workflow, `runId`, date, severity |
+| `GET /api/v1/admin/notifications` | `/admin/notifications` | Telegram/dashboard alert history + notification preferences |
+| `GET /api/v1/admin/usage` | `/admin/usage` | Latest `resource_usage_snapshots` + quota warning thresholds (distinguishes provider-reported vs estimate) |
+| `GET/PATCH /api/v1/admin/settings` | `/admin/settings` | Non-secret settings patch (`publishing_enabled`, `automation_paused`, schedules, retention) + integration health status (no raw credentials) |
 
-Envelope fields: eventId, type, schemaVersion, occurredAt, correlationId, entityId, dedupeKey, payload. Prefer identifiers/version to sensitive content. Delivery is at-least-once; consume idempotently, validate version, dead-letter incompatible payload. Admin actions are audited. Sign and verify internal requests with a server-only credential; decide transport in Phase 00. Never expose these interfaces publicly without access controls.
+## 3. Execution Event Ingestion Contract
+- **Primary Path (GitHub Actions → Supabase):** Pipeline writes directly to `automation_runs`, `automation_run_steps`, and `automation_events` using server-only `SUPABASE_SECRET_KEY` with idempotent upserts (`(run_id, step_key)` and `event_id` unique).
+- **Optional HTTP Path:** `POST /api/v1/internal/events` authenticated with HMAC signature (`INTERNAL_EVENT_SECRET`) + 5-minute timestamp replay guard if ever needed outside GitHub Actions.
+- **Error Envelope:** `{"error":{"code":"UNAUTHORIZED|FORBIDDEN|VERSION_CONFLICT|UNSUPPORTED_ACTION|RATE_LIMITED","message":"...","requestId":"..."}}`.

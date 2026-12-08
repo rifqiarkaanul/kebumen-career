@@ -1,7 +1,7 @@
 # Development workflow and handoff
 
 **Project:** Kebumen Career  
-**Version:** 0.1 · Draft untuk Phase 00  
+**Version:** 0.3 · Synchronized with 9-Phase Roadmap & Canonical PRD  
 **Date:** 9 December 2026  
 **Product reference:** [KEBUMEN_CAREER_PRD.md](KEBUMEN_CAREER_PRD.md)
 

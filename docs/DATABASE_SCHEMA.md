@@ -1,57 +1,47 @@
-# Logical database schema and state model
+# Logical Database Schema & Observability State Model (Revised v0.3)
 
 **Project:** Kebumen Career  
-**Version:** 0.2 · Revised for Supabase Free (DB + Auth + Storage) & GitHub Actions  
+**Version:** 0.3 · Extended for Internal Dashboard & Automation Observability  
 **Date:** 9 December 2026  
-**Product reference:** [KEBUMEN_CAREER_PRD_T3.md](KEBUMEN_CAREER_PRD_T3.md)
+**Product reference:** [KEBUMEN_CAREER_PRD.md](KEBUMEN_CAREER_PRD.md)  
+**Observability reference:** [AUTOMATION_OBSERVABILITY.md](AUTOMATION_OBSERVABILITY.md)
 
-Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, bukan hasil audit atau keputusan final. Jika konflik dengan PRD, hentikan perubahan terkait dan catat keputusan yang dibutuhkan.
+Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, bukan hasil audit atau keputusan final. Foundational schema (`0001_initial_schema.sql`) exists in `supabase/migrations/`; observability extensions (`0002_observability_schema.sql`) will be created during Phase 01/02 implementation.
 
-## Scope
-Logical design, not an executable migration. Use PostgreSQL UUID identifiers and `timestamptz` for event times. Final data types, enum implementation, policies and SQL must be validated in Phase 01. All proposed tables have `created_at`; mutable tables also have `updated_at`.
+## 1. Core & Observability Entities (PostgreSQL UUID + `timestamptz`)
 
-| Table | Primary fields / constraints |
-|---|---|
-| companies | id, canonical_name, normalized_name, website_url?, logo_asset_id?, identity_status |
-| job_categories | id, slug unique, label, enabled |
-| jobs | id, company_id FK, category_id FK?, slug unique, title, district?, location_text, employment_type?, education_level?, salary_min/max?, currency?, description, requirements, responsibilities, application_method, application_target, deadline_at?, deadline_local_date?, source_published_at?, validation_status, publication_status, freshness_status, first_seen_at, last_verified_at?, next_recheck_at?, published_at?, content_version |
-| job_sources | id, name, type, base_url, permission_status, permission_ref, enabled, schedule, config_version, last_success_at?; no inline secrets |
-| job_source_records | id, source_id FK, external_id?, canonical_url, fingerprint, observed_at, raw_ref?, extraction_status, extracted_json?, schema_version; unique source_id+fingerprint |
-| job_source_links (proposed) | job_id FK, record_id FK, is_primary, field_provenance; unique pair |
-| job_submissions | id, private contact ref, payload, attachment_ref?, status, consent/attestation_at, job_id? |
-| job_validations | id, job_id FK, record_id?, rule_version, decision, reason_codes, confidence?, evidence_refs, checked_at |
-| content_templates | id, key, version, render_config, enabled; unique key+version |
-| content_assets | id, template_id FK, input_snapshot, content_hash, storage_bucket, object_key (Supabase Storage `.jpg`), mime (`image/jpeg`), dimensions (`1080x1350`), caption?, expires_at (90d cleanup), status |
-| publishing_queue | id, platform, account_key, local_date, slot_key, idempotency_key unique, state, planned_at, lease_until?, attempts, next_attempt_at?, last_error_code?, provider_container_id?, asset_manifest |
-| publishing_queue_jobs (proposed) | queue_id FK, job_id FK, job_version, position; unique queue_id+job_id, unique queue_id+position |
-| publication_history | id, queue_id FK unique, provider_media_id unique per account, permalink?, published_at, payload_hash |
-| automation_runs | id, workflow_id, correlation_id, started_at, finished_at?, outcome, metrics, redacted_error |
-| job_reports | id, job_id FK, reason, description?, private contact ref?, status |
-| admin_users | user_id FK auth identity, role, active; no self-assignment |
-| platform_settings | key unique, value, version, changed_by; non-secret settings only |
-| audit_events (proposed) | id, actor, action, target_id, redacted change, correlation_id, occurred_at |
-| outbox_events (proposed) | id, event_type, schema_version, payload, dedupe_key unique, state, available_at, attempts |
+| Table | Category | Primary Fields & Constraints | Retention |
+|---|---|---|---|
+| `companies` | Core | `id`, `canonical_name`, `normalized_name` unique, `website_url?`, `identity_status` | Active |
+| `job_categories` | Core | `id`, `slug` unique, `label`, `enabled` | Active |
+| `job_sources` | Core | `id`, `code` unique, `name`, `source_type`, `base_url`, `permission_status`, `permission_ref?`, `enabled`, `schedule_cron?`, `last_success_at?`, `last_error?` | Active |
+| `job_source_records` | Core | `id`, `source_id` FK, `external_id?`, `canonical_url`, `fingerprint`, `observed_at`, `extraction_status`, `extracted_json?`; unique `(source_id, fingerprint)` | 30d raw |
+| `jobs` | Core | `id`, `company_id` FK, `category_id?` FK, `slug` unique, `dedupe_fingerprint` unique, `title`, `district?`, `location_text`, `employment_type?`, `education_level?`, `salary_min/max?`, `currency?`, `description`, `application_method`, `application_target`, `source_name`, `source_url`, `deadline_local_date?`, `validation_status`, `publication_status`, `freshness_status`, `published_at?`, `content_version` | Active + archive |
+| `job_validations` | Core | `id`, `job_id` FK, `record_id?` FK, `rule_version`, `decision`, `reason_codes[]`, `confidence?`, `evidence_summary`, `checked_at` | 90d |
+| `job_submissions` | Core | `id`, `employer_contact_private`, `payload`, `status`, `attested_accurate_at`, `job_id?` FK | 90d post-resolution |
+| `job_reports` | Core | `id`, `job_id` FK, `reason`, `description?`, `reporter_contact_private?`, `status` | 90d post-resolution |
+| `automation_workflows` *(v0.3)* | Observability | `id`, `workflow_key` unique, `name`, `github_workflow_file`, `trigger_type`, `schedule_cron?`, `enabled`, `supports_dispatch`, `supports_cancel`, `stale_timeout_minutes`, `config_json` | Active |
+| `automation_runs` *(extended v0.3)* | Observability | `id`, `workflow_key` FK, `github_run_id?`, `github_run_url?`, `parent_run_id?` FK, `correlation_id`, `trigger_source`, `status` (11 states), `current_step?`, `processed_count`, `total_count?`, `success_count`, `failed_count`, `retry_count`, `started_at`, `last_heartbeat_at?`, `finished_at?`, `reconciled_at?`, `metrics`, `redacted_error?` | 180d |
+| `automation_run_steps` *(v0.3)* | Observability | `id`, `run_id` FK, `step_key`, `step_order`, `label`, `status`, `started_at?`, `finished_at?`, `duration_ms?`, `processed_count`, `total_count?`, `success_count`, `failed_count`, `summary_json?`, `error_code?`, `error_message?`; unique `(run_id, step_key)` | 30d |
+| `automation_events` *(v0.3)* | Observability | `id`, `event_id` unique, `run_id` FK, `step_key?`, `severity` (`info`/`warn`/`error`/`critical`), `event_type`, `message` (sanitized), `error_code?`, `duration_ms?`, `record_ref?`, `occurred_at` | 30d |
+| `content_templates` | Publishing | `id`, `key`, `version`, `render_config`, `enabled`; unique `(key, version)` | Active |
+| `content_assets` | Publishing | `id`, `template_id` FK, `input_snapshot`, `content_hash`, `storage_bucket`, `object_key`, `mime` (`image/jpeg`), `dimensions` (`1080x1350`), `size_bytes?`, `caption?`, `render_valid`, `expires_at` (90d), `status` | 90d Storage cleanup |
+| `publishing_queue` | Publishing | `id`, `platform`, `account_key`, `local_date`, `slot_key` (`morning`/`evening`), `idempotency_key` unique, `state` (9 states), `planned_at`, `lease_until?`, `attempts`, `last_error_code?`, `provider_container_id?`, `asset_manifest`; unique `(platform, account_key, local_date, slot_key)` | 180d |
+| `publishing_queue_jobs` | Publishing | `queue_id` FK, `job_id` FK, `job_version`, `position` (1..10); PK `(queue_id, job_id)`, unique `(queue_id, position)` | 180d |
+| `publication_history` | Publishing | `id`, `queue_id` FK unique, `account_key`, `provider_media_id`, `permalink?`, `published_at`, `payload_hash`; unique `(account_key, provider_media_id)` | Indefinite |
+| `resource_usage_snapshots` *(v0.3)* | Operations | `id`, `snapshot_date`, `provider` (`github`/`supabase`/`gemini`/`vercel`/`instagram`), `metric_key`, `value`, `quota_limit?`, `source_type` (`provider_reported`/`local_estimate`), `recorded_at`; unique `(snapshot_date, provider, metric_key)` | 180d |
+| `notifications` *(v0.3)* | Operations | `id`, `channel` (`telegram`/`dashboard`), `severity`, `category`, `title`, `message` (sanitized), `run_id?` FK, `dedupe_key?`, `delivery_status`, `sent_at?`, `created_at` | 90d |
+| `platform_settings` | Admin | `key` PK, `value` jsonb (non-secret only), `version`, `changed_by?` FK, `updated_at` | Active |
+| `admin_users` | Auth/RBAC | `user_id` PK FK `auth.users`, `role` (`owner`/`admin`), `active`, `created_at`, `updated_at` | Active |
+| `audit_logs` *(consolidated from `audit_events`)* | Security | `id`, `actor`, `action`, `target_type`, `target_id?`, `redacted_change`, `correlation_id?`, `occurred_at` | 180d |
 
-`?` means nullable. Salary must not be invented; min/max nonnegative and max >= min when both present; currency/period included when known. Never combine date-only deadline and precise instant inconsistently. Slugs immutable after publication or redirected if changed. Canonical URLs strip only known tracking parameters, not identity-bearing query fields.
+## 2. State Machines & Invariants
+- **Job Orthogonal States:** `validation_status` (`pending`, `approved`, `needs_review`, `rejected`, `duplicate`), `publication_status` (`unpublished`, `published`, `withdrawn`), `freshness_status` (`active`, `unknown`, `expired`). Public eligibility = `approved` + `published` + `active`.
+- **Workflow Execution States (11):** `pending`, `queued`, `running`, `completed`, `partially_completed`, `failed`, `cancelled`, `skipped`, `retrying`, `paused`, `unknown_stale`.
+- **Publishing Queue States (9):** `draft`, `ready`, `scheduled`, `publishing`, `published`, `failed`, `cancelled`, `skipped`, `reconcile_required`.
 
-## Orthogonal states
-- Validation: `pending`, `approved`, `needs_review`, `rejected`, `duplicate`. Duplicate points to canonical job; it is not a public active listing.
-- Publication: `unpublished`, `published`, `withdrawn`.
-- Freshness: `active`, `unknown`, `expired` (plus optional stale policy determined in Phase 00). Public eligibility = approved + published + active + deadline not passed + not withdrawn. A missing deadline is not an invented deadline: require recheck policy; unknown or unverifiable status blocks new posting.
-- Queue: `scheduled` → `claimed` → `rendering` → `ready` → `publishing` → `published`; exception states `retry_wait`, `reconcile_required`, `failed`, `skipped`, `cancelled`. Rendering may happen before slot; no provider publish until due. Unknown provider outcome never directly retries publish.
-
-## Integrity and concurrency
-- Unique `(platform, account_key, local_date, slot_key)` ensures one batch per slot. Use transaction locks/unique constraints to reserve jobs; do not include an already published or unresolved-reserved job in another batch unless a separate approved repost policy exists.
-- Use atomic claims with lease and fencing/version token; stale worker cannot finalize a newer claim. Use provider ID and queue uniqueness for reconciliation. No claim of distributed exactly-once delivery without provider support.
-- Index public eligibility + published date, slug, company/category/district, source next check, queue state/planned time and validation job/time. Evaluate search indexes from actual query plans.
-- Transactionally persist outbox events with state changes. Consumers dedupe by event ID/business key.
-
-## Access model
-| Actor | Access |
-|---|---|
-| Anonymous | Read safe public DTOs of eligible jobs/categories only; submit/report through rate-limited server endpoint |
-| Authenticated non-admin | No admin rights merely because signed in |
-| Admin | Authorized server actions, reviewed scope; never direct client access to service keys |
-| Worker | Narrow server-side permissions for assigned workflows |
-
-Enable RLS on exposed tables, restrict column grants/DTO projections and keep raw sources/private contacts in unexposed schema. Verify explicit grants separately from RLS; views can bypass RLS unless configured safely. Never trust user-editable metadata for roles. Privileged RPCs need explicit grants, fixed search path, authorization and tests. Test anonymous, non-admin, admin, worker, cross-role denial and expiry before applying production migrations. See `SECURITY_AND_PRIVACY.md`.
+## 3. Access Control & Row Level Security
+- **Anonymous (`anon`):** `SELECT` ONLY on eligible public `jobs`, non-flagged `companies`, and enabled `job_categories`. **Zero access** to `automation_*`, `job_sources`, `job_source_records`, `job_submissions`, `job_reports`, `publishing_*`, `resource_usage_snapshots`, `notifications`, `platform_settings`, `admin_users`, or `audit_logs`.
+- **Authenticated Non-Admin:** Same as `anon` — signing in confers zero admin privileges.
+- **Active Admin (`public.is_active_admin()`):** Authorized `SELECT` via RLS; all mutations execute server-side via Next.js Route Handlers with `audit_logs` recording.
+- **GitHub Actions Pipeline:** Uses server-only `SUPABASE_SECRET_KEY` from GitHub Actions Encrypted Secrets.

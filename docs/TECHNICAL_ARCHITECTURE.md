@@ -1,72 +1,65 @@
-# Technical architecture (Revised v0.2 — Instagram-First, $0 Free-Tier MVP)
+# Technical Architecture (Revised v0.3 — 3-Pillar, Observability-First, Free-Tier MVP)
 
 **Project:** Kebumen Career  
-**Version:** 0.2 · Revised for Phase 00 Validation  
+**Version:** 0.3 · Revised for Mandatory Internal Dashboard & Automation Observability  
 **Date:** 9 December 2026  
-**Product reference:** [KEBUMEN_CAREER_PRD_T3.md](KEBUMEN_CAREER_PRD_T3.md)
+**Product reference:** [KEBUMEN_CAREER_PRD.md](KEBUMEN_CAREER_PRD.md)  
+**Companion specs:** [INTERNAL_DASHBOARD_SPEC.md](INTERNAL_DASHBOARD_SPEC.md) · [AUTOMATION_OBSERVABILITY.md](AUTOMATION_OBSERVABILITY.md)
 
 Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, bukan hasil audit atau keputusan final. Jika konflik dengan PRD, hentikan perubahan terkait dan catat keputusan yang dibutuhkan.
 
-## Revised topology ($0/Month Non-Commercial MVP)
+## 1. Revised Topology (Single Next.js App + Supabase Free + GitHub Actions)
 ```mermaid
 flowchart LR
- S[Authorized sources] --> G1[GitHub Actions: discovery-pipeline]
- E[Employer submissions] --> W[Next.js on Vercel Hobby]
- W --> DB[(Supabase Free PostgreSQL)]
- G1 --> AI[Gemini API Free Tier]
- AI --> DB
- DB --> W
- DB --> G2[GitHub Actions: instagram-publish]
- G2 --> R[Playwright Chromium JPEG]
- R --> ST[(Supabase Free Storage)]
- ST --> G2
- G2 --> I[Official Instagram API]
- G2 --> DB
- DB --> G3[GitHub Actions: daily-maintenance]
- G1 --> T[Telegram Bot]
- G2 --> T
- G3 --> T
- A[Admin] --> W
+  S[Authorized Sources] --> GHA[GitHub Actions<br/>Discovery, Render, Publish, Maintenance]
+  GHA --> AI[Gemini API Free Tier<br/>PII-stripped JSON]
+  GHA --> R[Playwright Chromium<br/>1080x1350 sRGB JPEG]
+  R --> ST[(Supabase Free Storage<br/>Public HTTPS JPEG)]
+  GHA -->|Step Events + Heartbeats + Business State| DB[(Supabase Free PostgreSQL<br/>Canonical State + Observability + RLS)]
+  ST --> IG[Official Instagram API<br/>07:00 & 17:00 WIB]
+  GHA --> IG
+  GHA --> TG[Telegram Bot<br/>Critical Alerts]
+  DB --> WEB[Single Next.js App on Vercel Hobby<br/>Public Directory + /admin/* Internal Dashboard]
+  WEB -->|Server-Side Dispatch / Cancel Proxy| GHA
+  ADMIN[Authorized Owner/Admin] -->|Supabase Auth + admin_users RBAC| WEB
+  SEEKER[Job Seekers & Employers] -->|Public Routes Only| WEB
 ```
 
-**Vercel Hobby** hosts the lightweight Next.js public directory and minimal admin interface (non-commercial MVP terms). **Supabase Free** provides canonical PostgreSQL state, admin Auth, and public HTTPS Storage for rendered JPEG posters (with 90-day lifecycle cleanup). **GitHub Actions** (`ubuntu-latest`, personal account `rifqiarkaanul`) executes all scheduled discovery, AI extraction, Playwright JPEG rendering, Instagram publishing, and daily maintenance workflows—removing mandatory dependencies on VPS, self-hosted n8n, Docker, Cloudflare R2, Firecrawl Paid, Supabase Pro, and Vercel Pro.
+**Single Next.js Application (`apps/web`, hosted on Vercel Hobby — non-commercial MVP):**
+- **Public Website (`/`, `/jobs`, `/jobs/[slug]`, `/submit-job`, essential support pages):** Lightweight supporting job directory serving only RLS-approved active jobs.
+- **Internal Dashboard (`/admin` + 11 operational sub-routes):** Mandatory core MVP control center providing end-to-end observability, step-level execution timelines, stale run reconciliation, job/source/content/publishing controls, logs, notifications, resource usage, and settings—all gated by server-side Supabase Auth + `admin_users` RBAC.
 
-PostgreSQL owns claim/lease/idempotency and business transitions; GitHub Actions workflows remain thin wrappers invoking typed TypeScript scripts in `scripts/` or `packages/pipeline/`.
+**Canonical State, Auth & Storage (Supabase Free):** Owns domain records, execution/step observability tables, slot reservation/idempotency, admin RBAC, and public HTTPS JPEG poster storage (90-day lifecycle cleanup).
 
-| Boundary | Responsibility | Must not do |
+**Execution Engine (GitHub Actions — `ubuntu-latest`, Node 22, public repo `rifqiarkaanul/kebumen-career`):** Executes scheduled and dashboard-dispatched TypeScript workflows, reporting structured step events and heartbeats directly to Supabase PostgreSQL via server-only secrets.
+
+*Superseded v0.1 dependencies (VPS, Docker, self-hosted n8n, Cloudflare R2, Firecrawl Paid, Supabase Pro, Vercel Pro) remain removed unless a verified free-tier limit requires them and the owner explicitly approves (`D-024`).*
+
+## 2. System Boundaries
+| Boundary | Responsibility | Must Not Do |
 |---|---|---|
-| Web frontend (Vercel Hobby) | Public job directory, search/filter, `/submit-job`, report, lightweight admin | Access service keys, raw source records, or run Playwright renders |
-| Server/API (Next.js Route Handlers) | Auth check, Zod validation, safe DTOs, DB mutations, optional `repository_dispatch` | Trust client status/roles or bypass validation |
-| Discovery (GitHub Actions) | Native polite HTTP/RSS fetch, normalized evidence, SSRF checks | Use paid crawlers, bypass auth/403, or publish directly |
-| Extraction (Gemini Free Tier) | Strict JSON Schema extraction from **PII-stripped** public text | Receive private employer PII, invent facts, or access credentials |
-| Validation (TypeScript) | Deterministic rules, Kebumen geo check, scam flags, dedupe, expiry | Treat AI confidence as verification |
-| Renderer (Playwright in GH Actions) | Deterministic `1080×1350` sRGB **JPEG** from escaped local HTML/CSS | Output PNG, fetch remote URLs, or execute source HTML |
-| Publisher (GitHub Actions) | Atomic DB slot claim, Supabase Storage upload, IG API publish, reconcile | Blindly retry ambiguous publish timeouts |
+| Public Web (`/`, `/jobs`, `/submit-job`) | Read safe public DTOs, submit/report | Access `/admin/*` data, internal runs/logs, service keys, or raw source records |
+| Internal Dashboard (`/admin/*`) | Authenticated monitoring, review, safe server-side controls, audit | Expose GitHub PATs, Supabase secret keys, Meta tokens, or Gemini keys to browser; fabricate progress % |
+| Server Route Handlers (`/api/v1/admin/*`) | Verify Supabase Auth + `admin_users`, proxy GitHub Actions dispatch/cancel, audit mutations | Trust client roles or simulate unsupported actions |
+| Pipeline (`packages/pipeline` in GH Actions) | Native HTTP/RSS fetch, PII redaction, Gemini extraction, Playwright JPEG, IG API, emit step events & heartbeats | Bypass robots/auth, output PNG, blindly retry ambiguous IG timeouts |
 
-## Proposed repository layout (Lightweight)
+## 3. Repository Layout (Actual + Planned)
 ```text
 kebumen-career/
   AGENTS.md
   GEMINI.md
-  docs/
-  .github/workflows/         # discovery-pipeline, instagram-publish, daily-maintenance, ci
-  apps/web/                  # Next.js public directory + lightweight admin (Vercel Hobby)
-  packages/domain/           # shared Zod schemas, validation rules, state machine
-  packages/pipeline/         # discovery adapters, Gemini client, Playwright JPEG renderer, IG client
-  supabase/migrations/       # SQL migrations & RLS policies
-  tests/fixtures/            # synthetic fixtures, no production PII
+  docs/                      # Canonical PRD + specs + Phase 00 evidence
+  .github/workflows/         # ci, discovery-pipeline, instagram-publish, daily-maintenance
+  apps/web/                  # Single Next.js 16 + @openai/apps-sdk-ui app (Public + /admin/*)
+  packages/domain/           # Shared Zod schemas, 26-kecamatan Kebumen rules, slot/PII helpers
+  packages/pipeline/         # Discovery adapters, Gemini extractor, Playwright JPEG, IG publisher, observability emitter
+  supabase/migrations/       # Versioned SQL migrations + RLS policies
+  spikes/phase-00/           # Historical Phase 00 validation spikes (excluded from workspace)
   .env.example
 ```
-This is a proposal; a single Next.js root app plus `src/pipeline/` is also acceptable if it minimizes overhead while preserving strict server/client/secret boundaries (`D-010`).
 
-## Runtime and free-tier constraints
-- **Separate dev and production Supabase projects/credentials** (Supabase Free allows up to 2 active projects per organization—1 staging/dev + 1 production). Production publishing defaults `PUBLISHING_ENABLED=false` until owner enables it.
-- **UTC storage, Asia/Jakarta (`WIB`) slot derivation:** GitHub Actions `schedule:` runs in UTC; use off-minute triggers (`40 23 * * *` and `40 9 * * *`) plus a DB-backed slot grace window to absorb GitHub cron jitter without double-publishing.
-- **60-day inactivity protection:** GitHub auto-disables scheduled workflows after 60 days without commits; monitor daily Telegram summaries and maintain periodic maintenance activity.
-- **Supabase Free storage & backup discipline:** Keep Storage `<200 MB` (of 1 GB) via 90-day poster deletion; 3h discovery keeps DB active (prevents 7-day pause); `daily-maintenance.yml` runs lightweight backup export since Supabase Free lacks automated daily backups.
-- **Gemini Free Tier privacy:** Strip personal phone numbers/private contact info before sending text to Gemini Free Tier because unpaid tier prompts may be used by Google for product improvement.
-
-## Failure boundaries
-Discovery or Gemini quota exhaustion must not affect website uptime. Playwright rendering failure blocks the affected slot rather than publishing incomplete slides. Unknown Instagram publish timeout moves the queue row to `reconcile_required` (no blind retry). No local Mac dependency for daily operations.
-
-*Superseded v0.1 architecture (VPS + Docker + n8n + Cloudflare R2 + Firecrawl + Vercel/Supabase Pro) is documented as historical reference in [DECISION_LOG.md](DECISION_LOG.md) and [COST_MODEL.md](evidence/phase-00/COST_MODEL.md).*
+## 4. Observability & Free-Tier Safeguards
+- **Event & Heartbeat Discipline:** Write step transitions + 30–60s heartbeats only during active runs; dashboard uses conditional polling (10–15s only while an active run is displayed) to protect Supabase Free 5 GB egress.
+- **Stale Execution Reconciliation:** Runs missing heartbeats >10m (or queued >15m) transition to `unknown_stale` and reconcile against GitHub Actions REST API; Instagram publish timeouts move to `reconcile_required`.
+- **Retention:** 30-day granular event/log retention + 90-day Supabase Storage poster cleanup keep DB well under 500 MB and Storage under 200 MB of 1 GB.
+- **Node 22 LTS:** Required across GitHub Actions, Vercel, and local dev (verified empirically: `@supabase/supabase-js@2.120.0` and `@google/genai@3.8.0` require Node `>=22.0.0`).

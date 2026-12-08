@@ -1,9 +1,9 @@
 # Operations, deployment and free-tier cost control (Revised v0.2)
 
 **Project:** Kebumen Career  
-**Version:** 0.2 · Revised for $0/Month Non-Commercial MVP Stack  
+**Version:** 0.3 · Revised for Observability, Log Retention & Usage Monitoring  
 **Date:** 9 December 2026  
-**Product reference:** [KEBUMEN_CAREER_PRD_T3.md](KEBUMEN_CAREER_PRD_T3.md)
+**Product reference:** [KEBUMEN_CAREER_PRD.md](KEBUMEN_CAREER_PRD.md)
 
 Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, bukan hasil audit atau keputusan final. Jika konflik dengan PRD, hentikan perubahan terkait dan catat keputusan yang dibutuhkan.
 
@@ -28,6 +28,7 @@ Removed from MVP operations: VPS, Docker, self-hosted n8n, Cloudflare R2, Firecr
 ## Incident runbook
 | Incident | First action | Recovery condition |
 |---|---|---|
+| Stale/disconnected workflow (`unknown_stale`) | Trigger reconciliation against GitHub Actions REST API (never auto-republish IG) | Actual status recorded with `reconciled_at`; safe retry only if idempotent |
 | GitHub Actions cron delayed/dropped | Slot grace window absorbs ≤65m delay; if missed, skip cleanly (no late double-post) | Next slot picks up eligible unsent jobs; check GH Status |
 | GitHub Actions 60-day auto-disable | Triggered if daily Telegram summary goes silent | Re-enable workflow in GitHub Actions UI / `gh workflow enable` + push maintenance commit |
 | GitHub Actions private minutes ≥80% | Throttle `discovery-pipeline.yml` from 3h → 6h | Monthly usage safely below 2,000 min/mo |

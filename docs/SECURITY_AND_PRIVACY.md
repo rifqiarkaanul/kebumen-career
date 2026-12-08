@@ -1,7 +1,7 @@
 # Security and privacy requirements
 
 **Project:** Kebumen Career  
-**Version:** 0.1 · Draft untuk Phase 00  
+**Version:** 0.3 · Revised for Internal Dashboard RBAC & GitHub Actions Secrets  
 **Date:** 9 December 2026  
 **Product reference:** [KEBUMEN_CAREER_PRD.md](KEBUMEN_CAREER_PRD.md)
 
@@ -22,7 +22,7 @@ Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, buka
 | Privacy and copyright | Authorized sources, data minimization, attribution, takedown, retention |
 
 ## Access and secrets
-Only active admin membership authorizes administrative actions; do not rely on user-editable metadata. Supabase RLS on exposed tables, separate table/column grants, private schemas for source evidence and contact data. Verify view security and privileged functions; use security-invoker where possible, explicitly authorize any privileged RPC. Use server-only credentials and audit all mutations. Credential references not values in n8n exports, PRs or screenshots. Separate staging/production. Validate session/role on sensitive mutations, prevent CSRF for cookie-based endpoints. Do not log authorization headers or raw provider errors.
+Only active `admin_users` membership (`public.is_active_admin()`) authorizes `/admin/*` and `/api/v1/admin/*`; authenticated non-admin users are denied (`403`). Never expose GitHub dispatch/cancel tokens, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, `INSTAGRAM_ACCESS_TOKEN`, or `TELEGRAM_BOT_TOKEN` to the browser or dashboard UI—`/admin/settings` displays connection health only, never raw credentials. Strip private employer PII before calling **Gemini API Free Tier** (`D-025`). All internal observability tables (`automation_*`, `notifications`, `resource_usage_snapshots`, `audit_logs`) enforce RLS with zero `anon` access. Every administrative control writes a sanitized `audit_logs` record. Public repo `rifqiarkaanul/kebumen-career` must never contain `.env` files, secrets, or raw PII.
 
 ## Data inventory and proposed retention
 | Data | Access | Retention proposal (owner/legal review required) |

@@ -2,7 +2,7 @@
 
 Read `AGENTS.md` explicitly before taking action. The shared instructions apply to every agent, including Gemini. Do not assume automatic context discovery within T3.
 
-Read `docs/README.md`, `docs/KEBUMEN_CAREER_PRD.md`, `docs/T3_WORKFLOW.md`, and the current phase documents. Check `docs/PROGRESS_TRACKER.md` and `docs/DECISION_LOG.md` before planning.
+Read `docs/README.md`, `docs/KEBUMEN_CAREER_PRD.md`, `docs/INTERNAL_DASHBOARD_SPEC.md`, `docs/AUTOMATION_OBSERVABILITY.md`, `docs/T3_WORKFLOW.md`, and the current phase documents. Check `docs/PROGRESS_TRACKER.md` and `docs/DECISION_LOG.md` before planning.
 
 ## Suggested responsibilities
 - Technical research using official documentation and authorized sources.
