@@ -2,9 +2,10 @@ packages:
   - "apps/*"
   - "packages/*"
 
+strictDepBuilds: false
+
 ignoredBuiltDependencies:
   - protobufjs
-allowBuilds:
-  protobufjs: set this to true or false
+
 minimumReleaseAgeExclude:
   - "@google/genai@3.8.0"
