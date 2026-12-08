@@ -111,35 +111,35 @@ export function OverviewClient() {
 
   const pipelineStages = [
     {
-      step: "1",
+      key: "discovered",
       title: "Ditemukan Hari Ini",
       value: m.discoveredToday,
       hint: "Lowongan baru dari sumber resmi",
-      dotClass: "bg-sky-500",
+      iconPath: "M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z",
       href: "/admin/sources",
     },
     {
-      step: "2",
+      key: "review",
       title: "Perlu Review",
       value: m.quarantinedJobs,
       hint: m.quarantinedJobs > 0 ? "Butuh cek manual admin" : "Tidak ada antrean review",
-      dotClass: m.quarantinedJobs > 0 ? "bg-amber-500" : "bg-neutral-300 dark:bg-neutral-700",
+      iconPath: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
       href: "/admin/jobs",
     },
     {
-      step: "3",
+      key: "web",
       title: "Tayang di Website",
       value: m.activeJobs,
       hint: "Lowongan aktif & terverifikasi",
-      dotClass: m.activeJobs > 0 ? "bg-emerald-500" : "bg-neutral-300 dark:bg-neutral-700",
+      iconPath: "M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418",
       href: "/admin/jobs",
     },
     {
-      step: "4",
+      key: "instagram",
       title: "Post Instagram",
       value: m.publishedPosts,
       hint: `${m.scheduledPosts} dijadwalkan berikutnya`,
-      dotClass: m.publishedPosts > 0 ? "bg-violet-500" : "bg-neutral-300 dark:bg-neutral-700",
+      iconPath: "M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z",
       href: "/admin/publishing",
     },
   ];
@@ -203,15 +203,24 @@ export function OverviewClient() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {pipelineStages.map((stage) => (
             <Link
-              key={stage.step}
+              key={stage.key}
               href={stage.href}
               className="group rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-4 hover:border-black/20 dark:hover:border-white/25 transition-colors flex flex-col justify-between gap-3"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-secondary">
-                  {stage.step}. {stage.title}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-secondary">{stage.title}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/[0.04] dark:bg-white/[0.07] text-neutral-700 dark:text-neutral-200">
+                  <svg
+                    className="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d={stage.iconPath} />
+                  </svg>
                 </span>
-                <span className={`h-2 w-2 rounded-full ${stage.dotClass}`} />
               </div>
               <div>
                 <p className="text-3xl font-semibold tabular-nums tracking-tight">{stage.value}</p>
