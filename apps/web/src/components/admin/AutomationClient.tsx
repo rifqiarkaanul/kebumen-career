@@ -45,26 +45,33 @@ interface AutomationPayload {
   generatedAt: string;
 }
 
-const WORKFLOW_COPY: Record<string, { title: string; desc: string; scheduleLabel: string }> = {
+const WORKFLOW_COPY: Record<
+  string,
+  { title: string; desc: string; scheduleLabel: string; iconPath: string }
+> = {
   "discovery-pipeline": {
     title: "Pencarian & Validasi Lowongan",
     desc: "Mencari lowongan resmi wilayah Kebumen, merapikan data dengan AI, dan menyaring duplikat atau indikasi penipuan.",
     scheduleLabel: "Otomatis setiap 3 jam",
+    iconPath: "M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z",
   },
   "instagram-publish": {
     title: "Pembuatan Poster & Posting Instagram",
     desc: "Merender poster JPEG 4:5 otomatis, membuat caption, lalu memublikasikan ke Instagram (skip jika 0 loker baru).",
     scheduleLabel: "2× sehari · 07:00 & 17:00 WIB",
+    iconPath: "M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z",
   },
   "daily-maintenance": {
     title: "Perawatan Harian & Cek Kedaluwarsa",
     desc: "Menutup lowongan kedaluwarsa, membersihkan file poster >90 hari, cek kesehatan sumber, dan mengirim ringkasan Telegram.",
     scheduleLabel: "Setiap hari · 01:00 WIB",
+    iconPath: "M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z",
   },
   "p00-observability-test": {
     title: "Uji Koneksi & Observability Sistem",
     desc: "Tes aman 3 langkah untuk memastikan GitHub Actions dan Supabase saling terhubung dengan normal.",
     scheduleLabel: "Hanya dijalankan manual",
+    iconPath: "M3 12h4l3-9 4 18 3-9h4",
   },
 };
 
@@ -229,6 +236,7 @@ export function AutomationClient() {
               title: wf.name,
               desc: "Tugas otomasi terdaftar.",
               scheduleLabel: wf.schedule_cron ? "Terjadwal otomatis" : "Manual",
+              iconPath: "M13 10V3L4 14h7v7l9-11h-7z",
             };
             const lastRun = data.runs.find(
               (r) => (r.workflow_key || r.workflow_id) === wf.workflow_key
@@ -239,14 +247,21 @@ export function AutomationClient() {
                 key={wf.workflow_key}
                 className="rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-4 flex flex-col justify-between gap-4"
               >
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                          wf.enabled ? "bg-emerald-500" : "bg-neutral-300 dark:bg-neutral-700"
-                        }`}
-                      />
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-black/[0.04] dark:bg-white/[0.07] text-neutral-700 dark:text-neutral-200">
+                        <svg
+                          className="h-4 w-4"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d={copy.iconPath} />
+                        </svg>
+                      </span>
                       <h3 className="text-sm font-semibold leading-snug">{copy.title}</h3>
                     </div>
                     <Badge color={wf.enabled ? "success" : "secondary"}>
