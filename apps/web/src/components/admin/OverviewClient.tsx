@@ -45,6 +45,13 @@ interface OverviewData {
   generatedAt: string;
 }
 
+const WORKFLOW_FRIENDLY_NAME: Record<string, string> = {
+  "discovery-pipeline": "Pencarian & Validasi Lowongan",
+  "instagram-publish": "Pembuatan Poster & Publikasi Instagram",
+  "daily-maintenance": "Perawatan Harian & Cek Kedaluwarsa",
+  "p00-observability-test": "Uji Koneksi & Observability Sistem",
+};
+
 export function OverviewClient() {
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,8 +84,8 @@ export function OverviewClient() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold tracking-tight">Overview</h1>
-        <ShimmerText>Memuat ringkasan operasional dari Supabase...</ShimmerText>
+        <h1 className="text-2xl font-semibold tracking-tight">Ringkasan Operasional</h1>
+        <ShimmerText>Memuat kondisi sistem dari Supabase...</ShimmerText>
       </div>
     );
   }
@@ -86,8 +93,8 @@ export function OverviewClient() {
   if (error || !data) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold tracking-tight">Overview</h1>
-        <Alert color="danger" title="Gagal memuat overview" description={error ?? "Data tidak tersedia."} />
+        <h1 className="text-2xl font-semibold tracking-tight">Ringkasan Operasional</h1>
+        <Alert color="danger" title="Gagal memuat data" description={error ?? "Data tidak tersedia."} />
         <Button color="primary" size="sm" onClick={() => load(false)}>
           Coba Lagi
         </Button>
@@ -96,126 +103,225 @@ export function OverviewClient() {
   }
 
   const m = data.metrics;
-  const successRateLabel =
+  const healthOk = m.staleWorkflows === 0 && data.criticalErrors.length === 0;
+  const successPct =
     m.automationSuccessDenominator > 0
-      ? `${m.automationSuccessNumerator} / ${m.automationSuccessDenominator} runs`
-      : "Belum ada run selesai";
+      ? Math.round((m.automationSuccessNumerator / m.automationSuccessDenominator) * 100)
+      : null;
+
+  const pipelineStages = [
+    {
+      step: "1",
+      title: "Ditemukan Hari Ini",
+      value: m.discoveredToday,
+      hint: "Lowongan baru dari sumber resmi",
+      dotClass: "bg-sky-500",
+      href: "/admin/sources",
+    },
+    {
+      step: "2",
+      title: "Perlu Review",
+      value: m.quarantinedJobs,
+      hint: m.quarantinedJobs > 0 ? "Butuh cek manual admin" : "Tidak ada antrean review",
+      dotClass: m.quarantinedJobs > 0 ? "bg-amber-500" : "bg-neutral-300 dark:bg-neutral-700",
+      href: "/admin/jobs",
+    },
+    {
+      step: "3",
+      title: "Tayang di Website",
+      value: m.activeJobs,
+      hint: "Lowongan aktif & terverifikasi",
+      dotClass: m.activeJobs > 0 ? "bg-emerald-500" : "bg-neutral-300 dark:bg-neutral-700",
+      href: "/admin/jobs",
+    },
+    {
+      step: "4",
+      title: "Post Instagram",
+      value: m.publishedPosts,
+      hint: `${m.scheduledPosts} dijadwalkan berikutnya`,
+      dotClass: m.publishedPosts > 0 ? "bg-violet-500" : "bg-neutral-300 dark:bg-neutral-700",
+      href: "/admin/publishing",
+    },
+  ];
+
+  const slots = Array.isArray(data.settings.slotsWib) ? data.settings.slotsWib : ["07:00", "17:00"];
 
   return (
     <div className="space-y-6">
+      {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Overview</h1>
-          <p className="text-xs text-secondary">
-            Data aktual Supabase · Diperbarui {new Date(data.generatedAt).toLocaleString("id-ID")}
+          <h1 className="text-2xl font-semibold tracking-tight">Ringkasan Operasional</h1>
+          <p className="text-xs text-secondary mt-0.5">
+            Pantau kondisi otomatis Kebumen Career · Diperbarui{" "}
+            {new Date(data.generatedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge color={data.settings.publishingEnabled ? "success" : "warning"}>
-            {data.settings.publishingEnabled ? "IG Publishing: ON" : "IG Publishing: PAUSED (Dry-Run)"}
-          </Badge>
-          <Button color="secondary" variant="outline" size="sm" disabled={refreshing} onClick={() => load(true)}>
-            {refreshing ? "Menyegarkan..." : "Refresh"}
-          </Button>
-        </div>
+        <Button color="secondary" variant="outline" size="sm" disabled={refreshing} onClick={() => load(true)}>
+          {refreshing ? "Menyegarkan..." : "Segarkan"}
+        </Button>
       </header>
 
-      {m.staleWorkflows > 0 && (
-        <Alert
-          color="warning"
-          title={`${m.staleWorkflows} workflow terdeteksi stale / terputus`}
-          description="Periksa modul Automation untuk melihat status heartbeat dan melakukan rekonsiliasi."
-        />
-      )}
-
-      <section aria-label="Metrik operasional" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { label: "Active Jobs", value: String(m.activeJobs) },
-          { label: "Discovered Today", value: String(m.discoveredToday) },
-          { label: "Needs Review", value: String(m.quarantinedJobs) },
-          { label: "Rejected / Dup", value: String(m.rejectedOrDuplicateJobs) },
-          { label: "Running Now", value: String(m.runningWorkflows) },
-          { label: "Scheduled IG", value: String(m.scheduledPosts) },
-          { label: "Published IG", value: String(m.publishedPosts) },
-          { label: "Success Rate", value: successRateLabel },
-        ].map((item) => (
-          <div key={item.label} className="rounded-lg border border-subtle p-3.5 space-y-1">
-            <p className="text-xs text-secondary">{item.label}</p>
-            <p className="text-lg font-semibold tabular-nums">{item.value}</p>
+      {/* 1. Visual System Status Banner (Instant 3-second understanding) */}
+      <section className="rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-[#fafafa] dark:bg-[#1a1a1a] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <span
+            className={`mt-1 h-3 w-3 shrink-0 rounded-full ${
+              healthOk ? "bg-emerald-500 ring-4 ring-emerald-500/20" : "bg-amber-500 ring-4 ring-amber-500/20"
+            }`}
+          />
+          <div className="space-y-1">
+            <p className="text-sm font-semibold">
+              {healthOk
+                ? "Sistem berjalan normal tanpa error"
+                : `${m.staleWorkflows} workflow perlu perhatian · ${data.criticalErrors.length} error`}
+            </p>
+            <p className="text-xs text-secondary">
+              {m.runningWorkflows > 0
+                ? `${m.runningWorkflows} otomasi sedang aktif berjalan sekarang.`
+                : "Tidak ada proses berat yang sedang berjalan saat ini."}
+              {successPct !== null && ` · Keberhasilan otomasi: ${successPct}% (${m.automationSuccessNumerator}/${m.automationSuccessDenominator} run).`}
+            </p>
           </div>
-        ))}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Badge color={data.settings.publishingEnabled ? "success" : "warning"}>
+            {data.settings.publishingEnabled ? "Instagram: Aktif" : "Instagram: Dry-Run (Aman)"}
+          </Badge>
+        </div>
       </section>
 
-      <section className="rounded-lg border border-subtle p-4 space-y-2">
+      {/* 2. Visual 4-Stage Pipeline Flow */}
+      <section className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Jadwal Slot Instagram (WIB) & Biaya</h2>
-          <Badge color="info">Target $0/mo Free Tier</Badge>
+          <h2 className="text-sm font-semibold">Alur Lowongan Otomatis</h2>
+          <span className="text-xs text-secondary">
+            {m.rejectedOrDuplicateJobs} ditolak / duplikat tersaring otomatis
+          </span>
         </div>
-        <p className="text-xs text-secondary">
-          Slot harian: {Array.isArray(data.settings.slotsWib) ? data.settings.slotsWib.join(" & ") : "07:00 & 17:00"} WIB
-          · Otomatis dilewati bila 0 lowongan eligible.
-        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {pipelineStages.map((stage) => (
+            <Link
+              key={stage.step}
+              href={stage.href}
+              className="group rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-4 hover:border-black/20 dark:hover:border-white/25 transition-colors flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-secondary">
+                  {stage.step}. {stage.title}
+                </span>
+                <span className={`h-2 w-2 rounded-full ${stage.dotClass}`} />
+              </div>
+              <div>
+                <p className="text-3xl font-semibold tabular-nums tracking-tight">{stage.value}</p>
+                <p className="text-xs text-secondary mt-1">{stage.hint}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
       </section>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Eksekusi Workflow Terbaru</h2>
-          <Link href="/admin/automation" className="text-xs underline">
-            Buka Automation →
-          </Link>
+      {/* 3. Visual Two-Column Split: Instagram Slots + Recent Automation Activity */}
+      <section className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        {/* Left: Today's 2 Instagram Slots */}
+        <div className="lg:col-span-2 rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold">Jadwal Instagram Hari Ini</h2>
+            <Link href="/admin/publishing" className="text-xs text-secondary hover:underline">
+              Kelola →
+            </Link>
+          </div>
+
+          <div className="space-y-2.5">
+            {slots.map((time, idx) => (
+              <div
+                key={time}
+                className="rounded-lg bg-black/[0.025] dark:bg-white/[0.04] px-3.5 py-3 flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-base" aria-hidden="true">
+                    {idx === 0 ? "☀️" : "🌇"}
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium">
+                      {idx === 0 ? "Slot Pagi" : "Slot Sore"} · {time} WIB
+                    </p>
+                    <p className="text-xs text-secondary">
+                      {data.settings.publishingEnabled
+                        ? "Otomatis skip jika belum ada loker baru"
+                        : "Mode uji coba — belum posting live"}
+                    </p>
+                  </div>
+                </div>
+                <Badge color={data.settings.publishingEnabled ? "info" : "secondary"}>
+                  {data.settings.publishingEnabled ? "Siap" : "Paused"}
+                </Badge>
+              </div>
+            ))}
+          </div>
         </div>
-        {data.recentRuns.length === 0 ? (
-          <EmptyMessage>
-            <EmptyMessage.Title>Belum ada riwayat eksekusi</EmptyMessage.Title>
-            <EmptyMessage.Description>
-              Jalankan workflow dari modul Automation atau GitHub Actions untuk melihat log nyata.
-            </EmptyMessage.Description>
-          </EmptyMessage>
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-subtle">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-subtle text-xs text-secondary">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Workflow</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 font-medium">Processed</th>
-                  <th className="px-3 py-2 font-medium">Started</th>
-                  <th className="px-3 py-2 font-medium">Detail</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-subtle">
-                {data.recentRuns.map((run) => (
-                  <tr key={run.id}>
-                    <td className="px-3 py-2 font-medium">{run.workflow_key || run.workflow_id}</td>
-                    <td className="px-3 py-2">
+
+        {/* Right: Recent Automation Runs (Human-readable visual list) */}
+        <div className="lg:col-span-3 rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold">Aktivitas Otomasi Terbaru</h2>
+            <Link href="/admin/automation" className="text-xs text-secondary hover:underline">
+              Lihat semua →
+            </Link>
+          </div>
+
+          {data.recentRuns.length === 0 ? (
+            <EmptyMessage>
+              <EmptyMessage.Title>Belum ada aktivitas tercatat</EmptyMessage.Title>
+              <EmptyMessage.Description>
+                Riwayat setiap proses otomatis akan tampil di sini secara real-time.
+              </EmptyMessage.Description>
+            </EmptyMessage>
+          ) : (
+            <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+              {data.recentRuns.slice(0, 5).map((run) => {
+                const key = run.workflow_key || run.workflow_id;
+                const label = WORKFLOW_FRIENDLY_NAME[key] || key;
+                return (
+                  <Link
+                    key={run.id}
+                    href={`/admin/automation/${run.id}`}
+                    className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3 hover:opacity-80 transition-opacity"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-sm font-medium truncate">{label}</p>
+                      <p className="text-xs text-secondary">
+                        {run.processed_count} data diproses ·{" "}
+                        {new Date(run.started_at).toLocaleString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
                       <WorkflowStatusBadge status={run.effectiveStatus} />
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">{run.processed_count}</td>
-                    <td className="px-3 py-2 text-xs text-secondary">
-                      {new Date(run.started_at).toLocaleString("id-ID")}
-                    </td>
-                    <td className="px-3 py-2">
-                      <Link href={`/admin/automation/${run.id}`} className="text-xs underline">
-                        Inspect
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                      <span className="text-xs text-secondary">→</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </section>
 
       {data.criticalErrors.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold">Error Kritis Terbaru</h2>
+          <h2 className="text-sm font-semibold">Peringatan & Error Terbaru</h2>
           <div className="space-y-2">
             {data.criticalErrors.map((err) => (
               <Alert
                 key={err.id}
                 color="danger"
-                title={`${err.workflow_key || "system"} · ${new Date(err.occurred_at).toLocaleString("id-ID")}`}
+                title={`${WORKFLOW_FRIENDLY_NAME[err.workflow_key || ""] || err.workflow_key || "Sistem"}`}
                 description={err.message}
               />
             ))}

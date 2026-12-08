@@ -34,7 +34,7 @@ const SYSTEM_NAV: NavItem[] = [
 function NavIcon({ d }: { d: string }) {
   return (
     <svg
-      className="h-4 w-4 shrink-0 opacity-75"
+      className="h-4 w-4 shrink-0 opacity-70"
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -42,6 +42,15 @@ function NavIcon({ d }: { d: string }) {
       aria-hidden="true"
     >
       <path strokeLinecap="round" strokeLinejoin="round" d={d} />
+    </svg>
+  );
+}
+
+function SidebarToggleIcon() {
+  return (
+    <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <path strokeLinecap="round" d="M9 4v16" />
     </svg>
   );
 }
@@ -71,26 +80,20 @@ export function DashboardShell({
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
-  const allNav = [...WORKSPACE_NAV, ...SYSTEM_NAV];
-  const currentTitle =
-    allNav.find((n) => isActive(n.href, n.exact))?.label ?? "Internal Dashboard";
   const initials = adminEmail.slice(0, 2).toUpperCase();
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#f9f9f9] dark:bg-[#171717] border-r border-subtle select-none">
-      {/* Sidebar top header (ChatGPT style) */}
-      <div className="flex h-14 items-center justify-between px-3 border-b border-subtle/60">
+    <div className="flex h-full flex-col bg-[#f9f9f9] dark:bg-[#171717] border-r border-black/[0.06] dark:border-white/[0.08] select-none">
+      {/* Clean ChatGPT-style seamless top bar (no harsh black divider) */}
+      <div className="flex h-14 items-center justify-between px-3">
         <Link
           href="/admin"
-          className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+          className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black text-white dark:bg-white dark:text-black text-xs font-bold">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-[11px] font-bold tracking-tight">
             KC
           </span>
-          <div className="leading-tight">
-            <p className="text-sm font-semibold tracking-tight">Kebumen Career</p>
-            <p className="text-[11px] text-secondary">Internal Console</p>
-          </div>
+          <span className="text-[14px] font-semibold tracking-tight">Kebumen Career</span>
         </Link>
         <button
           type="button"
@@ -99,18 +102,17 @@ export function DashboardShell({
             setMobileOpen(false);
           }}
           aria-label="Tutup sidebar"
-          className="rounded-lg p-1.5 text-secondary hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+          title="Tutup sidebar"
+          className="rounded-lg p-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-black/[0.05] dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08] transition-colors"
         >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-          </svg>
+          <SidebarToggleIcon />
         </button>
       </div>
 
       {/* Scrollable navigation groups */}
-      <nav aria-label="Navigasi Internal Dashboard" className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
+      <nav aria-label="Navigasi Internal Dashboard" className="flex-1 overflow-y-auto px-2.5 py-2 space-y-5">
         <div className="space-y-0.5">
-          <p className="px-2.5 pb-1.5 text-[11px] font-medium text-secondary uppercase tracking-wider">
+          <p className="px-2.5 pb-1 text-[11px] font-medium text-neutral-400 dark:text-neutral-500 uppercase tracking-wider">
             Workspace
           </p>
           {WORKSPACE_NAV.map((item) => {
@@ -122,8 +124,8 @@ export function DashboardShell({
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] transition-colors ${
                   active
-                    ? "bg-black/8 dark:bg-white/10 font-medium"
-                    : "text-secondary hover:bg-black/5 dark:hover:bg-white/5 hover:text-primary"
+                    ? "bg-black/[0.07] dark:bg-white/[0.10] font-medium text-neutral-950 dark:text-white"
+                    : "text-neutral-600 dark:text-neutral-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-neutral-950 dark:hover:text-white"
                 }`}
               >
                 <NavIcon d={item.icon} />
@@ -134,7 +136,7 @@ export function DashboardShell({
         </div>
 
         <div className="space-y-0.5">
-          <p className="px-2.5 pb-1.5 text-[11px] font-medium text-secondary uppercase tracking-wider">
+          <p className="px-2.5 pb-1 text-[11px] font-medium text-neutral-400 dark:text-neutral-500 uppercase tracking-wider">
             System
           </p>
           {SYSTEM_NAV.map((item) => {
@@ -146,8 +148,8 @@ export function DashboardShell({
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] transition-colors ${
                   active
-                    ? "bg-black/8 dark:bg-white/10 font-medium"
-                    : "text-secondary hover:bg-black/5 dark:hover:bg-white/5 hover:text-primary"
+                    ? "bg-black/[0.07] dark:bg-white/[0.10] font-medium text-neutral-950 dark:text-white"
+                    : "text-neutral-600 dark:text-neutral-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-neutral-950 dark:hover:text-white"
                 }`}
               >
                 <NavIcon d={item.icon} />
@@ -158,10 +160,10 @@ export function DashboardShell({
         </div>
       </nav>
 
-      {/* Bottom pinned account & public-site footer */}
-      <div className="border-t border-subtle p-3 space-y-2.5">
+      {/* Bottom pinned account footer */}
+      <div className="border-t border-black/[0.06] dark:border-white/[0.08] p-3 space-y-2.5">
         <div className="flex items-center gap-2.5 px-1">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/10 dark:bg-white/15 text-xs font-semibold">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-200 dark:bg-neutral-800 text-xs font-semibold">
             {initials}
           </span>
           <div className="min-w-0 flex-1">
@@ -184,17 +186,15 @@ export function DashboardShell({
   return (
     <AppsSDKUIProvider linkComponent={Link}>
       <div className="h-screen w-screen flex overflow-hidden">
-        {/* Desktop fixed-width collapsible sidebar */}
         {sidebarOpen && (
-          <aside className="hidden lg:block w-[260px] shrink-0 h-full">
+          <aside className="hidden lg:block w-[256px] shrink-0 h-full">
             {sidebarContent}
           </aside>
         )}
 
-        {/* Mobile slide-over drawer */}
         {mobileOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
-            <div className="w-[260px] h-full shadow-xl">{sidebarContent}</div>
+            <div className="w-[256px] h-full shadow-xl">{sidebarContent}</div>
             <button
               type="button"
               aria-label="Tutup menu"
@@ -206,42 +206,37 @@ export function DashboardShell({
 
         {/* Full-frame main canvas */}
         <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
-          <header className="h-14 shrink-0 border-b border-subtle px-4 sm:px-6 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              {/* Mobile hamburger */}
-              <button
-                type="button"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Buka menu sidebar"
-                className="lg:hidden rounded-lg p-1.5 text-secondary hover:bg-black/5 dark:hover:bg-white/10"
-              >
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              </button>
-              {/* Desktop reopen button when collapsed */}
-              {!sidebarOpen && (
+          {/* Minimal floating controls when sidebar is collapsed or on mobile */}
+          {(!sidebarOpen || true) && (
+            <div className="h-12 shrink-0 px-4 sm:px-8 flex items-center justify-between">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setSidebarOpen(true)}
-                  aria-label="Buka sidebar"
-                  className="hidden lg:inline-flex rounded-lg p-1.5 text-secondary hover:bg-black/5 dark:hover:bg-white/10"
+                  onClick={() => setMobileOpen(true)}
+                  aria-label="Buka menu sidebar"
+                  className="lg:hidden rounded-lg p-1.5 text-neutral-500 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
                 >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-                  </svg>
+                  <SidebarToggleIcon />
                 </button>
-              )}
-              <span className="text-sm font-semibold tracking-tight">{currentTitle}</span>
+                {!sidebarOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setSidebarOpen(true)}
+                    aria-label="Buka sidebar"
+                    title="Buka sidebar"
+                    className="hidden lg:inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-neutral-500 hover:text-neutral-900 hover:bg-black/[0.05] dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08]"
+                  >
+                    <SidebarToggleIcon />
+                    <span>Menu</span>
+                  </button>
+                )}
+              </div>
+              <Badge color="secondary">Free Tier · $0/bln</Badge>
             </div>
+          )}
 
-            <div className="flex items-center gap-2">
-              <Badge color="info">Free Tier · $0/mo</Badge>
-            </div>
-          </header>
-
-          <main className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
-            <div className="mx-auto w-full max-w-6xl space-y-6">{children}</div>
+          <main className="flex-1 overflow-y-auto px-4 sm:px-8 pb-10">
+            <div className="mx-auto w-full max-w-5xl space-y-6">{children}</div>
           </main>
         </div>
       </div>
