@@ -9,7 +9,7 @@
   "scripts": {
     "dev:web": "pnpm --filter @kebumen-career/web dev",
     "build": "pnpm --filter @kebumen-career/domain build && pnpm --filter @kebumen-career/web build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm --filter @kebumen-career/domain build && pnpm -r typecheck",
     "test": "pnpm --filter @kebumen-career/domain test"
   }
 }
