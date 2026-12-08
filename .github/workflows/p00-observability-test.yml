@@ -1,0 +1,103 @@
+name: Phase 02 Safe Observability Test
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: p00-observability-test
+  cancel-in-progress: false
+
+jobs:
+  observability-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Emit safe 3-step test execution to Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then
+            echo "Supabase secrets not configured in GitHub Actions yet — dry-run complete."
+            exit 0
+          fi
+          node -e '
+            import("@supabase/supabase-js").then(async ({ createClient }) => {
+              const crypto = await import("node:crypto");
+              const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+              const corrId = crypto.randomUUID();
+              const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+              const { data: run, error } = await supabase.from("automation_runs").insert({
+                workflow_id: "p00-observability-test",
+                workflow_key: "p00-observability-test",
+                github_run_id: process.env.GITHUB_RUN_ID,
+                github_run_url: runUrl,
+                correlation_id: corrId,
+                trigger_source: "github_workflow_dispatch",
+                status: "running",
+                current_step: "step_1_init",
+                processed_count: 0,
+                total_count: 3,
+                last_heartbeat_at: new Date().toISOString()
+              }).select("id").single();
+              if (error || !run) throw new Error(error?.message || "Failed creating run");
+
+              const steps = [
+                { key: "step_1_init", order: 1, label: "Initialize safe runner" },
+                { key: "step_2_heartbeat", order: 2, label: "Emit heartbeat & progress" },
+                { key: "step_3_complete", order: 3, label: "Finalize observability test" }
+              ];
+              for (let i = 0; i < steps.length; i++) {
+                const s = steps[i];
+                const t0 = Date.now();
+                await supabase.from("automation_run_steps").upsert({
+                  run_id: run.id, step_key: s.key, step_order: s.order, label: s.label,
+                  status: "running", started_at: new Date().toISOString()
+                }, { onConflict: "run_id,step_key" });
+                await supabase.from("automation_runs").update({
+                  current_step: s.key, last_heartbeat_at: new Date().toISOString()
+                }).eq("id", run.id);
+                await new Promise(r => setTimeout(r, 1500));
+                await supabase.from("automation_run_steps").upsert({
+                  run_id: run.id, step_key: s.key, step_order: s.order, label: s.label,
+                  status: "completed", finished_at: new Date().toISOString(),
+                  duration_ms: Date.now() - t0, processed_count: 1, total_count: 1, success_count: 1
+                }, { onConflict: "run_id,step_key" });
+                await supabase.from("automation_runs").update({
+                  processed_count: i + 1, success_count: i + 1, last_heartbeat_at: new Date().toISOString()
+                }).eq("id", run.id);
+              }
+              await supabase.from("automation_events").insert({
+                event_id: `${corrId}-completed`,
+                run_id: run.id,
+                workflow_key: "p00-observability-test",
+                step_key: "step_3_complete",
+                severity: "info",
+                event_type: "run.completed",
+                message: "Safe observability test workflow completed successfully."
+              });
+              await supabase.from("automation_runs").update({
+                status: "completed", outcome: "success", finished_at: new Date().toISOString(),
+                last_heartbeat_at: new Date().toISOString()
+              }).eq("id", run.id);
+              console.log("Observability test run completed:", run.id);
+            });
+          '

@@ -6,6 +6,8 @@ import {
   validateJobCandidate,
   evaluateSlotWindow,
   JobSubmissionSchema,
+  detectEffectiveRunStatus,
+  formatHonestProgress,
 } from "../dist/index.js";
 
 test("domain: 26 official Kebumen districts and valid job approval", () => {
@@ -92,4 +94,42 @@ test("domain: JobSubmissionSchema requires explicit accuracy attestation", () =>
     attestedAccurate: false,
   });
   assert.equal(missingAttestation.success, false);
+});
+
+test("domain: observability stale-run detection and honest progress formatting", () => {
+  const now = Date.parse("2026-12-09T02:00:00Z");
+
+  // Active heartbeat 2 minutes ago -> still running
+  const fresh = detectEffectiveRunStatus(
+    {
+      status: "running",
+      startedAt: "2026-12-09T01:55:00Z",
+      lastHeartbeatAt: "2026-12-09T01:58:00Z",
+      staleTimeoutMinutes: 10,
+    },
+    now
+  );
+  assert.equal(fresh.effectiveStatus, "running");
+  assert.equal(fresh.isStale, false);
+
+  // Silent heartbeat 14 minutes ago -> unknown_stale
+  const stale = detectEffectiveRunStatus(
+    {
+      status: "running",
+      startedAt: "2026-12-09T01:40:00Z",
+      lastHeartbeatAt: "2026-12-09T01:46:00Z",
+      staleTimeoutMinutes: 10,
+    },
+    now
+  );
+  assert.equal(stale.effectiveStatus, "unknown_stale");
+  assert.equal(stale.isStale, true);
+
+  // Honest progress never invents percentages
+  const measurable = formatHonestProgress({ processedCount: 3, totalCount: 8 });
+  assert.equal(measurable.mode, "measurable");
+  assert.equal(measurable.label, "3 / 8 records");
+
+  const indeterminate = formatHonestProgress({ processedCount: 0, totalCount: null });
+  assert.equal(indeterminate.mode, "indeterminate");
 });
