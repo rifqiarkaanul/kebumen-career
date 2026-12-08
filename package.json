@@ -1,0 +1,15 @@
+{
+  "name": "kebumen-career",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @kebumen-career/web dev",
+    "build": "pnpm --filter @kebumen-career/domain build && pnpm --filter @kebumen-career/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @kebumen-career/domain test"
+  }
+}
