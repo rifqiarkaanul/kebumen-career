@@ -56,6 +56,19 @@ interface RunDetailPayload {
   }>;
 }
 
+const WORKFLOW_TITLES: Record<string, string> = {
+  "discovery-pipeline": "Pencarian & Validasi Lowongan",
+  "instagram-publish": "Pembuatan Poster & Posting Instagram",
+  "daily-maintenance": "Perawatan Harian & Cek Kedaluwarsa",
+  "p00-observability-test": "Uji Koneksi & Observability Sistem",
+};
+
+function formatDuration(ms: number | null): string {
+  if (ms == null) return "—";
+  if (ms < 1000) return `${ms} ms`;
+  return `${(ms / 1000).toFixed(1)} detik`;
+}
+
 export function RunDetailClient({ runId }: { runId: string }) {
   const [data, setData] = useState<RunDetailPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -84,21 +97,23 @@ export function RunDetailClient({ runId }: { runId: string }) {
   }, [load]);
 
   if (loading) {
-    return <ShimmerText>Memuat timeline eksekusi...</ShimmerText>;
+    return <ShimmerText>Memuat detail langkah eksekusi...</ShimmerText>;
   }
 
   if (error || !data) {
     return (
       <div className="space-y-4">
-        <Link href="/admin/automation" className="text-xs underline">
-          ← Kembali ke Automation
+        <Link href="/admin/automation" className="text-xs text-secondary hover:underline">
+          ← Kembali ke Otomasi
         </Link>
-        <Alert color="danger" title="Execution tidak ditemukan" description={error ?? "Data tidak tersedia."} />
+        <Alert color="danger" title="Eksekusi tidak ditemukan" description={error ?? "Data tidak tersedia."} />
       </div>
     );
   }
 
   const { run, steps, events } = data;
+  const key = run.workflow_key || run.workflow_id;
+  const friendlyTitle = WORKFLOW_TITLES[key] || key;
   const completedSteps = steps.filter((s) => s.status === "completed").length;
   const progress = formatHonestProgress({
     processedCount: run.processed_count,
@@ -111,18 +126,22 @@ export function RunDetailClient({ runId }: { runId: string }) {
     <div className="space-y-6">
       <div className="space-y-2">
         <Link href="/admin/automation" className="text-xs text-secondary hover:underline">
-          ← Kembali ke Automation
+          ← Kembali ke Otomasi
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold tracking-tight">
-                {run.workflow_key || run.workflow_id}
-              </h1>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-2xl font-semibold tracking-tight">{friendlyTitle}</h1>
               <WorkflowStatusBadge status={run.effectiveStatus} />
             </div>
-            <p className="text-xs text-secondary font-mono">
-              Run ID: {run.id} · Trigger: {run.trigger_source} · {progress.label}
+            <p className="text-xs text-secondary">
+              Progres: {progress.label} · Dimulai{" "}
+              {new Date(run.started_at).toLocaleString("id-ID", {
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -131,13 +150,13 @@ export function RunDetailClient({ runId }: { runId: string }) {
                 href={run.github_run_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs underline"
+                className="text-xs text-secondary hover:underline"
               >
-                GitHub Actions Run ↗
+                Buka di GitHub ↗
               </a>
             )}
             <Button color="secondary" variant="outline" size="sm" onClick={() => load()}>
-              Refresh
+              Segarkan
             </Button>
           </div>
         </div>
@@ -146,108 +165,104 @@ export function RunDetailClient({ runId }: { runId: string }) {
       {run.isStale && (
         <Alert
           color="warning"
-          title="Eksekusi Terdeteksi Stale / Terputus"
-          description={run.staleReason || "Heartbeat tidak diperbarui melewati batas waktu."}
+          title="Proses Terdeteksi Terputus (Stale)"
+          description={run.staleReason || "Tidak ada sinyal aktif melewati batas waktu."}
         />
       )}
 
       {run.redacted_error && (
-        <Alert color="danger" title="Error Eksekusi (Tersanitasi)" description={run.redacted_error} />
+        <Alert color="danger" title="Terjadi Kesalahan" description={run.redacted_error} />
       )}
 
-      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div className="rounded-lg border border-subtle p-3">
-          <p className="text-secondary">Started</p>
-          <p className="font-medium mt-0.5">{new Date(run.started_at).toLocaleString("id-ID")}</p>
+      {/* Visual Step-by-Step Vertical Timeline */}
+      <section className="rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Tahapan Proses ({completedSteps} dari {steps.length} selesai)</h2>
+          <span className="text-xs text-secondary">
+            {run.success_count} berhasil · {run.failed_count} gagal
+          </span>
         </div>
-        <div className="rounded-lg border border-subtle p-3">
-          <p className="text-secondary">Last Heartbeat</p>
-          <p className="font-medium mt-0.5">
-            {run.last_heartbeat_at ? new Date(run.last_heartbeat_at).toLocaleString("id-ID") : "—"}
-          </p>
-        </div>
-        <div className="rounded-lg border border-subtle p-3">
-          <p className="text-secondary">Success / Failed</p>
-          <p className="font-medium mt-0.5 tabular-nums">
-            {run.success_count} ok / {run.failed_count} fail
-          </p>
-        </div>
-        <div className="rounded-lg border border-subtle p-3">
-          <p className="text-secondary">Retries</p>
-          <p className="font-medium mt-0.5 tabular-nums">{run.retry_count}</p>
-        </div>
-      </section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold">Step-by-Step Timeline ({steps.length})</h2>
         {steps.length === 0 ? (
           <EmptyMessage>
-            <EmptyMessage.Title>Belum ada step tercatat</EmptyMessage.Title>
+            <EmptyMessage.Title>Menunggu langkah pertama</EmptyMessage.Title>
             <EmptyMessage.Description>
-              Step timeline akan tampil begitu runner mulai mengirim event langkah ke Supabase.
+              Tahapan akan muncul otomatis begitu proses mulai berjalan.
             </EmptyMessage.Description>
           </EmptyMessage>
         ) : (
-          <ol className="space-y-2">
-            {steps.map((step) => (
-              <li
-                key={step.id}
-                className="rounded-lg border border-subtle p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
-              >
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-secondary">#{step.step_order}</span>
-                    <span className="text-sm font-medium">{step.label}</span>
+          <ol className="space-y-3">
+            {steps.map((step) => {
+              const dotColor =
+                step.status === "completed"
+                  ? "bg-emerald-500 text-white"
+                  : step.status === "failed"
+                  ? "bg-red-500 text-white"
+                  : step.status === "running"
+                  ? "bg-sky-500 text-white"
+                  : "bg-neutral-200 dark:bg-neutral-800 text-secondary";
+              return (
+                <li
+                  key={step.id}
+                  className="flex items-start justify-between gap-3 rounded-lg bg-black/[0.02] dark:bg-white/[0.03] px-3.5 py-3"
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${dotColor}`}
+                    >
+                      {step.status === "completed" ? "✓" : step.step_order}
+                    </span>
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-medium">{step.label}</p>
+                      {step.error_message && (
+                        <p className="text-xs text-red-600 dark:text-red-400">{step.error_message}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 text-xs text-secondary">
+                    <span>{formatDuration(step.duration_ms)}</span>
                     <WorkflowStatusBadge status={step.status} />
                   </div>
-                  {step.error_message && (
-                    <p className="text-xs text-danger">{step.error_message}</p>
-                  )}
-                </div>
-                <div className="text-xs text-secondary tabular-nums">
-                  {step.duration_ms != null ? `${step.duration_ms} ms` : "—"} ·{" "}
-                  {step.processed_count}
-                  {step.total_count != null ? ` / ${step.total_count}` : ""} rec
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ol>
         )}
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold">Structured Logs ({events.length})</h2>
-        {events.length === 0 ? (
-          <p className="text-xs text-secondary">Belum ada event log untuk run ini.</p>
-        ) : (
-          <div className="rounded-lg border border-subtle divide-y divide-subtle text-xs">
+      {/* Clean Activity Log */}
+      {events.length > 0 && (
+        <section className="rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-5 space-y-3">
+          <h2 className="text-sm font-semibold">Catatan Aktivitas</h2>
+          <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08] text-xs">
             {events.map((ev) => (
-              <div key={ev.id} className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      color={
-                        ev.severity === "error" || ev.severity === "critical"
-                          ? "danger"
-                          : ev.severity === "warn"
-                          ? "warning"
-                          : "secondary"
-                      }
-                    >
-                      {ev.severity}
-                    </Badge>
-                    <span className="font-mono text-secondary">{ev.event_type}</span>
-                  </div>
-                  <p>{ev.message}</p>
+              <div key={ev.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Badge
+                    color={
+                      ev.severity === "error" || ev.severity === "critical"
+                        ? "danger"
+                        : ev.severity === "warn"
+                        ? "warning"
+                        : "secondary"
+                    }
+                  >
+                    {ev.severity}
+                  </Badge>
+                  <span className="truncate">{ev.message}</span>
                 </div>
                 <span className="text-secondary shrink-0">
-                  {new Date(ev.occurred_at).toLocaleTimeString("id-ID")}
+                  {new Date(ev.occurred_at).toLocaleTimeString("id-ID", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                  })}
                 </span>
               </div>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

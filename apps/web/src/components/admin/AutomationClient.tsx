@@ -45,6 +45,36 @@ interface AutomationPayload {
   generatedAt: string;
 }
 
+const WORKFLOW_COPY: Record<string, { title: string; desc: string; scheduleLabel: string }> = {
+  "discovery-pipeline": {
+    title: "Pencarian & Validasi Lowongan",
+    desc: "Mencari lowongan resmi wilayah Kebumen, merapikan data dengan AI, dan menyaring duplikat atau indikasi penipuan.",
+    scheduleLabel: "Otomatis setiap 3 jam",
+  },
+  "instagram-publish": {
+    title: "Pembuatan Poster & Posting Instagram",
+    desc: "Merender poster JPEG 4:5 otomatis, membuat caption, lalu memublikasikan ke Instagram (skip jika 0 loker baru).",
+    scheduleLabel: "2× sehari · 07:00 & 17:00 WIB",
+  },
+  "daily-maintenance": {
+    title: "Perawatan Harian & Cek Kedaluwarsa",
+    desc: "Menutup lowongan kedaluwarsa, membersihkan file poster >90 hari, cek kesehatan sumber, dan mengirim ringkasan Telegram.",
+    scheduleLabel: "Setiap hari · 01:00 WIB",
+  },
+  "p00-observability-test": {
+    title: "Uji Koneksi & Observability Sistem",
+    desc: "Tes aman 3 langkah untuk memastikan GitHub Actions dan Supabase saling terhubung dengan normal.",
+    scheduleLabel: "Hanya dijalankan manual",
+  },
+};
+
+function friendlyTrigger(source: string): string {
+  if (source === "schedule") return "Otomatis terjadwal";
+  if (source === "dashboard_manual" || source === "github_workflow_dispatch") return "Dijalankan manual";
+  if (source === "manual_spike") return "Uji sistem";
+  return source;
+}
+
 export function AutomationClient() {
   const [data, setData] = useState<AutomationPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,7 +107,7 @@ export function AutomationClient() {
     void load(false);
   }, [load]);
 
-  // Conditional polling: poll every 12s ONLY while an active run is displayed & tab visible
+  // Conditional polling every 12s ONLY while an active run is displayed & tab visible
   useEffect(() => {
     const hasActive = (data?.runs ?? []).some((r) =>
       ["queued", "running", "retrying"].includes(r.effectiveStatus)
@@ -104,12 +134,12 @@ export function AutomationClient() {
       if (!res.ok) {
         setFeedback({
           kind: "danger",
-          text: body?.error?.message || `Dispatch gagal (HTTP ${res.status}).`,
+          text: body?.error?.message || `Gagal menjalankan otomasi (HTTP ${res.status}).`,
         });
       } else {
         setFeedback({
           kind: "info",
-          text: `Workflow ${workflowKey} berhasil dikirim ke GitHub Actions (status: queued).`,
+          text: `Perintah berhasil dikirim. Proses sedang masuk antrean dan akan segera berjalan.`,
         });
         await load(true);
       }
@@ -122,8 +152,8 @@ export function AutomationClient() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold tracking-tight">Automation Monitoring</h1>
-        <ShimmerText>Memuat katalog workflow dan riwayat eksekusi...</ShimmerText>
+        <h1 className="text-2xl font-semibold tracking-tight">Otomasi</h1>
+        <ShimmerText>Memuat daftar proses otomatis dan riwayat terbaru...</ShimmerText>
       </div>
     );
   }
@@ -131,8 +161,8 @@ export function AutomationClient() {
   if (error || !data) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold tracking-tight">Automation Monitoring</h1>
-        <Alert color="danger" title="Gagal memuat Automation" description={error ?? "Data kosong."} />
+        <h1 className="text-2xl font-semibold tracking-tight">Otomasi</h1>
+        <Alert color="danger" title="Gagal memuat halaman Otomasi" description={error ?? "Data tidak tersedia."} />
         <Button color="primary" size="sm" onClick={() => load(false)}>
           Coba Lagi
         </Button>
@@ -140,147 +170,191 @@ export function AutomationClient() {
     );
   }
 
+  const activeCount = data.runs.filter((r) =>
+    ["queued", "running", "retrying"].includes(r.effectiveStatus)
+  ).length;
+  const staleCount = data.runs.filter((r) => r.isStale).length;
+
   return (
     <div className="space-y-6">
+      {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Automation Monitoring</h1>
-          <p className="text-xs text-secondary">
-            Status real-time GitHub Actions + Supabase · Diperbarui{" "}
-            {new Date(data.generatedAt).toLocaleString("id-ID")}
+          <h1 className="text-2xl font-semibold tracking-tight">Otomasi</h1>
+          <p className="text-xs text-secondary mt-0.5">
+            Semua tugas otomatis yang berjalan di latar belakang · Diperbarui{" "}
+            {new Date(data.generatedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB
           </p>
         </div>
-        <Button color="secondary" variant="outline" size="sm" disabled={refreshing} onClick={() => load(true)}>
-          {refreshing ? "Menyegarkan..." : "Refresh"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Badge color={activeCount > 0 ? "info" : "secondary"}>
+            {activeCount > 0 ? `${activeCount} sedang berjalan` : "Semua idle"}
+          </Badge>
+          <Button color="secondary" variant="outline" size="sm" disabled={refreshing} onClick={() => load(true)}>
+            {refreshing ? "Menyegarkan..." : "Segarkan"}
+          </Button>
+        </div>
       </header>
 
-      {!data.dispatchConfigured && (
+      {staleCount > 0 && (
         <Alert
-          color="info"
-          title="Manual Trigger Server Belum Dikonfigurasi"
-          description="Set environment variable server-only GITHUB_DISPATCH_TOKEN (Fine-grained PAT dengan izin Actions: Read & Write) untuk mengaktifkan tombol Run Workflow dari dashboard."
+          color="warning"
+          title={`${staleCount} proses terdeteksi macet / terputus`}
+          description="Proses tidak mengirim sinyal aktif (heartbeat) melebihi batas waktu. Klik proses terkait untuk melihat detailnya."
         />
       )}
 
       {feedback && (
         <Alert
           color={feedback.kind}
-          title={feedback.kind === "info" ? "Dispatch Terkirim" : "Aksi Tidak Dapat Dijalankan"}
+          title={feedback.kind === "info" ? "Berhasil Dikirim" : "Tidak Dapat Dijalankan"}
           description={feedback.text}
         />
       )}
 
+      {/* 1. Visual Workflow Cards (Plain Indonesian, 2-column grid) */}
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold">Workflow Terdaftar ({data.workflows.length})</h2>
-        <div className="overflow-x-auto rounded-lg border border-subtle">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-subtle text-xs text-secondary">
-              <tr>
-                <th className="px-3 py-2 font-medium">Workflow</th>
-                <th className="px-3 py-2 font-medium">Trigger / Cron (UTC)</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 font-medium">Kontrol</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-subtle">
-              {data.workflows.map((wf) => (
-                <tr key={wf.workflow_key}>
-                  <td className="px-3 py-2">
-                    <p className="font-medium">{wf.name}</p>
-                    <p className="text-xs text-secondary">{wf.github_workflow_file}</p>
-                  </td>
-                  <td className="px-3 py-2 text-xs text-secondary">
-                    {wf.trigger_type} {wf.schedule_cron ? `(${wf.schedule_cron})` : ""}
-                  </td>
-                  <td className="px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">Daftar Tugas Otomatis</h2>
+          {!data.dispatchConfigured && (
+            <span className="text-xs text-secondary">
+              Tombol &ldquo;Jalankan Sekarang&rdquo; aktif setelah token GitHub dipasang di server
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {data.workflows.map((wf) => {
+            const copy = WORKFLOW_COPY[wf.workflow_key] ?? {
+              title: wf.name,
+              desc: "Tugas otomasi terdaftar.",
+              scheduleLabel: wf.schedule_cron ? "Terjadwal otomatis" : "Manual",
+            };
+            const lastRun = data.runs.find(
+              (r) => (r.workflow_key || r.workflow_id) === wf.workflow_key
+            );
+
+            return (
+              <div
+                key={wf.workflow_key}
+                className="rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-4 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                          wf.enabled ? "bg-emerald-500" : "bg-neutral-300 dark:bg-neutral-700"
+                        }`}
+                      />
+                      <h3 className="text-sm font-semibold leading-snug">{copy.title}</h3>
+                    </div>
                     <Badge color={wf.enabled ? "success" : "secondary"}>
-                      {wf.enabled ? "Enabled" : "Paused"}
+                      {wf.enabled ? "Aktif" : "Dijeda"}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-2">
-                    <Button
-                      color="secondary"
-                      variant="outline"
-                      size="sm"
-                      disabled={!wf.supports_dispatch || !data.dispatchConfigured}
-                      onClick={() => setConfirmKey(wf.workflow_key)}
-                    >
-                      Run Workflow
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                  <p className="text-xs text-secondary leading-relaxed">{copy.desc}</p>
+                </div>
+
+                <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs text-secondary space-y-0.5">
+                    <p className="font-medium text-primary/80">{copy.scheduleLabel}</p>
+                    <p>
+                      Terakhir:{" "}
+                      {lastRun
+                        ? new Date(lastRun.started_at).toLocaleString("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : "Belum pernah jalan"}
+                    </p>
+                  </div>
+                  <Button
+                    color="secondary"
+                    variant="outline"
+                    size="sm"
+                    disabled={!wf.supports_dispatch || !data.dispatchConfigured}
+                    onClick={() => setConfirmKey(wf.workflow_key)}
+                  >
+                    Jalankan Sekarang
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
+      {/* 2. Clean Visual Execution History */}
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Riwayat Eksekusi ({data.runs.length})</h2>
         {data.runs.length === 0 ? (
           <EmptyMessage>
-            <EmptyMessage.Title>Belum ada eksekusi tercatat</EmptyMessage.Title>
+            <EmptyMessage.Title>Belum ada riwayat eksekusi</EmptyMessage.Title>
             <EmptyMessage.Description>
-              Setiap eksekusi GitHub Actions yang melapor ke Supabase akan muncul di sini.
+              Setiap kali tugas otomatis berjalan, status dan langkah-langkahnya akan tercatat di sini.
             </EmptyMessage.Description>
           </EmptyMessage>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-subtle">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-subtle text-xs text-secondary">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Workflow</th>
-                  <th className="px-3 py-2 font-medium">State</th>
-                  <th className="px-3 py-2 font-medium">Step & Progress</th>
-                  <th className="px-3 py-2 font-medium">Started</th>
-                  <th className="px-3 py-2 font-medium">Detail</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-subtle">
-                {data.runs.map((run) => {
-                  const prog = formatHonestProgress({
-                    processedCount: run.processed_count,
-                    totalCount: run.total_count,
-                  });
-                  return (
-                    <tr key={run.id}>
-                      <td className="px-3 py-2">
-                        <p className="font-medium">{run.workflow_key || run.workflow_id}</p>
-                        <p className="text-xs text-secondary">{run.trigger_source}</p>
-                      </td>
-                      <td className="px-3 py-2 space-y-1">
-                        <WorkflowStatusBadge status={run.effectiveStatus} />
-                        {run.isStale && run.staleReason && (
-                          <p className="text-xs text-danger">{run.staleReason}</p>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-xs">
-                        <p className="font-medium">{run.current_step || "—"}</p>
-                        <p className="text-secondary">{prog.label}</p>
-                      </td>
-                      <td className="px-3 py-2 text-xs text-secondary">
-                        {new Date(run.started_at).toLocaleString("id-ID")}
-                      </td>
-                      <td className="px-3 py-2">
-                        <Link href={`/admin/automation/${run.id}`} className="text-xs underline">
-                          Timeline →
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="rounded-xl border border-black/[0.08] dark:border-white/[0.1] divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+            {data.runs.map((run) => {
+              const key = run.workflow_key || run.workflow_id;
+              const title = WORKFLOW_COPY[key]?.title || key;
+              const prog = formatHonestProgress({
+                processedCount: run.processed_count,
+                totalCount: run.total_count,
+              });
+              const dotColor =
+                run.effectiveStatus === "completed"
+                  ? "bg-emerald-500"
+                  : run.effectiveStatus === "failed" || run.isStale
+                  ? "bg-red-500"
+                  : ["running", "queued", "retrying"].includes(run.effectiveStatus)
+                  ? "bg-sky-500"
+                  : "bg-neutral-400";
+
+              return (
+                <Link
+                  key={run.id}
+                  href={`/admin/automation/${run.id}`}
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`} />
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-sm font-medium truncate">{title}</p>
+                      <p className="text-xs text-secondary">
+                        {friendlyTrigger(run.trigger_source)} · {prog.label} ·{" "}
+                        {new Date(run.started_at).toLocaleString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                      {run.isStale && run.staleReason && (
+                        <p className="text-xs text-red-600 dark:text-red-400">{run.staleReason}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-center">
+                    <WorkflowStatusBadge status={run.effectiveStatus} />
+                    <span className="text-xs text-secondary">Lihat Detail →</span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         )}
       </section>
 
       <ConfirmDialog
         open={Boolean(confirmKey)}
-        title="Konfirmasi Manual Trigger Workflow"
-        description={`Jalankan workflow "${confirmKey}" melalui GitHub Actions sekarang? Aksi ini tercatat di audit log.`}
-        confirmLabel="Jalankan"
+        title="Jalankan Tugas Otomatis?"
+        description={`Jalankan "${confirmKey ? WORKFLOW_COPY[confirmKey]?.title || confirmKey : ""}" sekarang? Aksi ini tercatat di log audit.`}
+        confirmLabel="Ya, Jalankan"
         busy={dispatching}
         onConfirm={() => confirmKey && void handleDispatch(confirmKey)}
         onCancel={() => setConfirmKey(null)}
