@@ -1,0 +1,15 @@
+{
+  "name": "p00-03-04-gemini-supabase-spike",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "test:gemini": "node test-gemini-extraction.mjs",
+    "test:supabase": "node test-supabase-storage-db.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "3.8.0",
+    "@supabase/supabase-js": "2.120.0",
+    "zod": "4.6.7"
+  }
+}
