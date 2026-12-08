@@ -17,6 +17,7 @@ Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, buka
 | D-023 | GitHub remote & CLI operations must use owner's personal GitHub account (`rifqiarkaanul`), never other accounts logged into `gh` | Owner confirmed (2026-12-09); verified active in `gh auth status` |
 | D-024 | **Revised Product & Free-Tier Direction (v0.2):** Instagram-first (~90% operational focus), lightweight supporting web directory, **$0/month non-commercial MVP** using Vercel Hobby + Supabase Free (DB/Auth/Storage) + GitHub Actions + Gemini Free Tier + Playwright JPEG + Official Instagram API + Telegram + `@openai/apps-sdk-ui`. Removes mandatory VPS, n8n, Docker, R2, Firecrawl Paid, Vercel Pro, and Supabase Pro. | Owner confirmed (2026-12-09); free-tier trade-offs accepted; live sandbox verification in progress |
 | D-026 | **Public GitHub Repository** under personal account `rifqiarkaanul` (`kebumen-career`) — grants unlimited GitHub Actions Linux runner minutes on Free plan; strict zero-secret/zero-PII repo hygiene enforced | Owner confirmed (2026-12-09) |
+| D-027 | **Instagram Publisher Kept in Dry-Run Mode** during current Phase 00 / early build; live controlled Instagram API test (`P00-06`) deferred until owner authorizes account & Meta App credentials | Owner confirmed (2026-12-09); dry-run does not satisfy live publishing gate |
 
 ## PRD baseline / proposed & superseded decisions
 | ID | Decision | Status / validation |
