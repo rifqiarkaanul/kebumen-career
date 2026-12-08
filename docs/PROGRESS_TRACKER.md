@@ -1,0 +1,52 @@
+# Development progress tracker
+
+**Project:** Kebumen Career  
+**Version:** 0.1 · Draft untuk Phase 00  
+**Date:** 9 December 2026  
+**Product reference:** [KEBUMEN_CAREER_PRD.md](KEBUMEN_CAREER_PRD.md)
+
+Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, bukan hasil audit atau keputusan final. Jika konflik dengan PRD, hentikan perubahan terkait dan catat keputusan yang dibutuhkan.
+
+## Baseline
+0 accepted phases. Phase 00 (`IN_PROGRESS`): architecture revised to **v0.2 Instagram-first, $0/month free-tier MVP** (Vercel Hobby, Supabase Free [DB/Auth/Storage], GitHub Actions under `rifqiarkaanul`, Gemini API Free Tier, Playwright JPEG, Official Instagram API, Telegram Bot, `@openai/apps-sdk-ui`). Local workspace/runtime inventory (`P00-01`) passed, and v0.2 research/evidence reports are recorded in `docs/evidence/phase-00/`. Free-tier compatibility is **NOT yet verified live**: sandbox PoC spikes (`P00-03`–`P00-05` incl. GitHub Actions `ubuntu-latest` dry-run, `P00-07` build, `P00-09`), live Kebumen sample (`P00-02`), owner-approved controlled Instagram test (`P00-06`), and owner approvals remain required. Status: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `VERIFIED`, `ACCEPTED`.
+
+| Phase | Status | Evidence | Blockers / next action |
+|---|---|---|---|
+| 00 Feasibility | IN_PROGRESS | [docs/evidence/phase-00/](evidence/phase-00/FEASIBILITY_REPORT.md) | Research complete (`P00-01` PASS; `P00-02`/`07`/`08` PARTIAL). Blocked on sandbox PoC spikes (`P00-03`–`05`, `07`, `09`), Git init, owner decisions, and owner-approved `P00-06` IG test. |
+| 01 Foundation | NOT_STARTED | — | Phase 00 gate |
+| 02 Job automation | NOT_STARTED | — | Foundation |
+| 03 Publishing | NOT_STARTED | — | Automation |
+| 04 Public website | NOT_STARTED | — | Publishing gate |
+| 05 Admin | NOT_STARTED | — | Public + publishing |
+| 06 Reliability/launch | NOT_STARTED | — | Prior gates |
+| 07 Monetization | NOT_STARTED | — | Post-MVP only |
+
+## Phase 00 checklist
+- [x] P00-01 Repository and runtime inventory — `PASS` ([COMPATIBILITY_MATRIX.md](evidence/phase-00/COMPATIBILITY_MATRIX.md))
+- [ ] P00-02 Real authorized source and permission evidence — `PARTIAL` ([SOURCE_INVENTORY.md](evidence/phase-00/SOURCE_INVENTORY.md): 6 portals probed; need 1 live Kebumen sample + owner allowlist/permission review)
+- [ ] P00-03 Real extraction, missing fields and adversarial data checks — `BLOCKED` (needs sandbox `GEMINI_API_KEY` + Codex/assigned PoC)
+- [ ] P00-04 Storage, validation and duplicate replay — `BLOCKED` (needs isolated test DB + Codex/assigned PoC)
+- [ ] P00-05 Poster/caption output and visual review — `BLOCKED` (needs Playwright 1080×1350 JPEG spike + owner visual QA)
+- [ ] P00-06 Official Instagram single/carousel controlled test and replay safety (requires approval) — `BLOCKED` (API specs verified; needs owner approval, Professional Account, and Meta App credentials)
+- [ ] P00-07 Official UI library production build and responsiveness — `PARTIAL` ([COMPATIBILITY_MATRIX.md](evidence/phase-00/COMPATIBILITY_MATRIX.md): `@openai/apps-sdk-ui@0.2.2` registry/peerDeps verified; Next.js 16 build spike pending)
+- [ ] P00-08 Cost model and spending cap approval — `PARTIAL` ([COST_MODEL.md](evidence/phase-00/COST_MODEL.md): Low/Base/High model delivered; owner cap approval pending)
+- [ ] P00-09 Failure and security cases — `NOT_RUN` (run with sandbox PoC harness)
+- [ ] Feasibility report + compatibility matrix + ADR accepted — Draft reports ready for ChatGPT/Codex & owner review ([FEASIBILITY_REPORT.md](evidence/phase-00/FEASIBILITY_REPORT.md))
+
+## Subsequent gate checklist
+- [ ] P01 Environment separation, schema, RLS, build and staging verification
+- [ ] P02 Authorized discovery, extraction, rules, source provenance and website publication
+- [ ] P03 Templates, queue, two-slot schedule and controlled end-to-end verification
+- [ ] P04 Search/detail/forms, mobile UX, SEO and accessibility
+- [ ] P05 Admin auth, metrics, review, queue, source/automation/settings controls
+- [ ] P06 QA, security, recovery, pilot, cost cap and owner launch approval
+- [ ] P07 Separate monetization PRD accepted (after MVP)
+
+## Checkpoint format
+| Date | Task/phase | Status | Evidence / commit | Blocker / next action |
+|---|---|---|---|---|
+| 2026-12-09 | Supporting documentation | DRAFT | This package | Repository and Phase 00 not verified |
+| 2026-12-09 | P00-RESEARCH-01 / Phase 00 | IN_PROGRESS | [docs/evidence/phase-00/](evidence/phase-00/HANDOFF_REPORT.md) (no git commit; repo not initialized) | `P00-01` PASS; `P00-02`/`07`/`08` PARTIAL. Next: ChatGPT/Codex review, owner decisions (`D-010`, `D-011`, `D-012`, `D-014`, `D-020`–`D-022`), then sandbox PoC spikes (`P00-03`–`07`, `09`) and approved `P00-06`. |
+| 2026-12-09 | P00-ARCH-REV-02 / Phase 00 | IN_PROGRESS | [docs/evidence/phase-00/](evidence/phase-00/FEASIBILITY_REPORT.md) (v0.2 free-tier revision; all docs synchronized) | Revised to Instagram-first, $0 free-tier stack (GitHub Actions + Supabase Free + Vercel Hobby + Gemini Free). Free-tier live verification NOT complete yet. Next: ChatGPT review → owner sign-off (`D-010`, `D-014`, `D-024`) → Codex sandbox PoCs + GH Actions dry-run. |
+
+Checklist changes must link evidence; blocked or simulated tests cannot be counted as production success. Track open technical decisions in DECISION_LOG.md and blockers in the relevant phase evidence report.

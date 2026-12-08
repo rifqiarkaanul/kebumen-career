@@ -1,0 +1,33 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies & Build Outputs
+node_modules/
+.next/
+out/
+dist/
+build/
+.turbo/
+.cache/
+
+# Environment & Secrets (NEVER commit secrets to a public repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Logs & Temp
+*.log
+npm-debug.log*
+pnpm-debug.log*
+tmp/
+.tmp/
+
+# Playwright & Test Artifacts
+playwright-report/
+test-results/
