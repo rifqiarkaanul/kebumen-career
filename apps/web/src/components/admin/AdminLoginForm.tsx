@@ -41,51 +41,65 @@ export function AdminLoginForm() {
 
   return (
     <AppsSDKUIProvider linkComponent={Link}>
-      <div className="mx-auto max-w-sm py-10 space-y-6">
-        <header className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight">Internal Dashboard Login</h1>
-          <p className="text-sm text-secondary">
-            Khusus administrator terotorisasi Kebumen Career (`admin_users`).
-          </p>
-        </header>
+      <div className="min-h-screen w-full flex items-center justify-center px-4 bg-[#f9f9f9] dark:bg-[#171717]">
+        <div className="w-full max-w-sm rounded-2xl border border-subtle bg-surface p-6 shadow-sm space-y-6">
+          <header className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black text-white dark:bg-white dark:text-black text-xs font-bold">
+                KC
+              </span>
+              <span className="text-sm font-semibold">Kebumen Career</span>
+            </div>
+            <h1 className="text-xl font-semibold tracking-tight pt-1">Internal Dashboard</h1>
+            <p className="text-xs text-secondary">
+              Masuk dengan akun administrator terotorisasi (`admin_users`).
+            </p>
+          </header>
 
-        {error && <Alert color="danger" title="Akses Ditolak" description={error} />}
+          {error && <Alert color="danger" title="Akses Ditolak" description={error} />}
 
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="admin-email" className="block text-sm font-medium">
-              Email Administrator
-            </label>
-            <Input
-              id="admin-email"
-              type="email"
-              required
-              autoComplete="email"
-              placeholder="admin@kebumencareer.id"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+          <form onSubmit={onSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="admin-email" className="block text-sm font-medium">
+                Email Administrator
+              </label>
+              <Input
+                id="admin-email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="admin@kebumencareer.id"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="admin-password" className="block text-sm font-medium">
+                Password
+              </label>
+              <Input
+                id="admin-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+
+            <Button color="primary" type="submit" disabled={loading} className="w-full">
+              {loading ? "Memverifikasi..." : "Masuk ke Dashboard"}
+            </Button>
+          </form>
+
+          <div className="pt-2 border-t border-subtle text-center">
+            <Link href="/" className="text-xs text-secondary hover:underline">
+              ← Kembali ke Website Publik
+            </Link>
           </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="admin-password" className="block text-sm font-medium">
-              Password
-            </label>
-            <Input
-              id="admin-password"
-              type="password"
-              required
-              autoComplete="current-password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-
-          <Button color="primary" type="submit" disabled={loading} className="w-full">
-            {loading ? "Memverifikasi..." : "Masuk ke Dashboard"}
-          </Button>
-        </form>
+        </div>
       </div>
     </AppsSDKUIProvider>
   );
