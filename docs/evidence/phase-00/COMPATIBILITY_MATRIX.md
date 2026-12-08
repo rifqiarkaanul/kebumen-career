@@ -15,7 +15,7 @@
 | **Available Disk** | `32 GiB` free / `228 GiB` total (`85%` used) | Keep worktrees/caches lean. Removing Docker requirement saves significant disk space. |
 | **Git Status** | `fatal: not a git repository` | `.git` not initialized yet; awaits owner approval (`D-010`). |
 | **Git & GitHub CLI** | `git 2.54.0`, `gh 2.97.0` | `gh auth status` confirmed personal account **`rifqiarkaanul`** is active (`Active account: true`, HTTPS). Another account is in keyring (`Active account: false`); always verify `rifqiarkaanul` is active (`D-023`). |
-| **Node.js & Package Managers** | `Node v20.20.0`, `npm 10.8.2`, `pnpm 12.23.0`, `yarn` | Meets Next.js 16 minimum (`>=20.9.0`). |
+| **Node.js & Package Managers** | `Node v20.20.0` (local), `npm 10.8.2`, `pnpm 12.23.0` | **Important empirical finding (`P00-03`/`04`):** `@supabase/supabase-js@2.120.0` and `@google/genai@3.8.0` require **Node.js `>=22.0.0`** (Node 20 lacks native `WebSocket`). Use **Node 22 LTS** in GitHub Actions, Vercel, and local dev (Phase 01). |
 | **Docker** | Not installed | **No longer required** under revised GitHub Actions architecture. |
 | **Doc Link Mismatch** | Actual PRD file is `docs/KEBUMEN_CAREER_PRD_T3.md` | Docs link to `KEBUMEN_CAREER_PRD.md`; align on owner approval (`D-010`). |
 

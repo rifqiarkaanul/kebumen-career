@@ -24,8 +24,8 @@ Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, buka
 ## Phase 00 checklist
 - [x] P00-01 Repository and runtime inventory — `PASS` ([COMPATIBILITY_MATRIX.md](evidence/phase-00/COMPATIBILITY_MATRIX.md), public repo `rifqiarkaanul/kebumen-career` initialized)
 - [ ] P00-02 Real authorized source and permission evidence — `PARTIAL` ([SOURCE_INVENTORY.md](evidence/phase-00/SOURCE_INVENTORY.md): 6 portals probed; need 1 live Kebumen sample + owner allowlist/permission review)
-- [ ] P00-03 Real extraction, missing fields and adversarial data checks — `BLOCKED` (PII redaction unit-tested; live Gemini Free Tier extraction needs sandbox `GEMINI_API_KEY`)
-- [ ] P00-04 Storage, validation and duplicate replay — `BLOCKED` (deterministic rules tested in `P00-09`; live Supabase Free DB/RLS/Storage needs sandbox project credentials)
+- [x] P00-03 Real extraction, missing fields and adversarial data checks — `PASS` (live `gemini-3.5-flash-lite` Free Tier passed structured Kebumen extraction, PII redaction, null missing fields & prompt-injection immunity; [TEST_RESULTS.md](evidence/phase-00/TEST_RESULTS.md))
+- [ ] P00-04 Storage, validation and duplicate replay — `PARTIAL` (Supabase Free Storage public HTTPS `200 image/jpeg` `132,667 B` **PASS**; DB RLS/dedupe awaits running `schema.sql` once in Supabase SQL Editor)
 - [x] P00-05 Poster/caption output and visual review — `PASS` (pending owner visual QA; [sample-poster-synthetic.jpg](evidence/phase-00/assets/sample-poster-synthetic.jpg) `1080×1350` JPEG `129.6 KB` + GH Actions run `48130565006` `1s` render)
 - [ ] P00-06 Official Instagram single/carousel controlled test and replay safety (requires approval) — `BLOCKED` (API specs verified; needs owner approval, Professional Account, and Meta App credentials)
 - [x] P00-07 Official UI library production build and responsiveness — `PASS` (`spikes/phase-00/p00-07-ui-nextjs/`: `next@16.5.1` + `react@19.3.1` + `tailwindcss@4.3.5` + `@openai/apps-sdk-ui@0.2.2` `tsc` + `next build` passed in `1499ms`)

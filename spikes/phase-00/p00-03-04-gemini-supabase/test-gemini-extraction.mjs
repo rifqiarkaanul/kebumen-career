@@ -112,7 +112,7 @@ async function main() {
     console.error("Missing GEMINI_API_KEY in environment.");
     process.exit(1);
   }
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const ai = new GoogleGenAI({ apiKey });
 
   const case1 = await extractOne(ai, model, SAMPLE_REAL_TEXT);

@@ -20,10 +20,10 @@ jobs:
         with:
           version: 10
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Run P00-09 deterministic rule & safety tests
         run: node --test spikes/phase-00/p00-09-rules/rules-engine.test.mjs
