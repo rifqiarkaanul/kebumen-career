@@ -35,7 +35,7 @@
 | **Social Publishing** | **Official Instagram API (Meta)** | Graph API / Instagram Platform (`$0/mo`) | **JPEG ONLY** (no PNG), sRGB, max 8 MB, 4:5 supported, **2–10 carousel items**, **50–100 posts/24h**, **60-day long-lived token**, container expires in 24h. | Requires Professional Account (Business/Creator) + Meta App. Automated token refresh job required at day 45. | `DOCS_VERIFIED` (`P00-06` blocked on owner approval) |
 | **Notifications** | **Telegram Bot API** | Free (`$0/mo`) | Standard Bot API rate limits (well above operational alert volume). | Ideal for critical errors, quarantine notifications, token expiry alerts, and daily summaries. | `DOCS_VERIFIED` |
 | **Web Framework** | `next@16.5.1` + `react@19.3.1` + `tailwindcss@4.3.5` + `zod@4.6.7` | Latest stable (MIT) | Node `>=20.9.0` required (local is `v20.20.0`). | Matches `@openai/apps-sdk-ui@0.2.2` peer dependencies. | `DOCS_VERIFIED` (`P00-07` build spike pending) |
-| **Primary UI Library** | `@openai/apps-sdk-ui@0.2.2` | MIT | PeerDeps: `react@^18 \|\| ^19`, `tailwindcss@^4.0.10`. Built on `radix-ui@^1.1.3`. | Requires `"use client"` in App Router and `@source` in CSS. Lacks native DataTable, Toast, Drawer, Skeleton → build thin custom wrappers on library tokens (no Shadcn UI). | `DOCS_VERIFIED` (`P00-07` build spike pending) |
+| **Primary UI Library** | `@openai/apps-sdk-ui@0.2.2` | MIT | PeerDeps: `react@^18 \|\| ^19`, `tailwindcss@^4.0.10`. Built on `radix-ui@^1.1.3`. | Requires `"use client"` in App Router and `@source` in CSS. Actual `dist/es/components` includes `Input`, `Textarea`, `DatePicker`, `Alert`, `Menu`, `Switch`, `EmptyMessage`, `ShimmerText`; omits `Modal`, `Tabs`, `Table`, `Toast`. | **`BUILD_VERIFIED`** (`P00-07` `tsc` + `next build` passed) |
 
 ---
 

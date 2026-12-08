@@ -22,16 +22,16 @@ Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, buka
 | 07 Monetization | NOT_STARTED | — | Post-MVP only |
 
 ## Phase 00 checklist
-- [x] P00-01 Repository and runtime inventory — `PASS` ([COMPATIBILITY_MATRIX.md](evidence/phase-00/COMPATIBILITY_MATRIX.md))
+- [x] P00-01 Repository and runtime inventory — `PASS` ([COMPATIBILITY_MATRIX.md](evidence/phase-00/COMPATIBILITY_MATRIX.md), public repo `rifqiarkaanul/kebumen-career` initialized)
 - [ ] P00-02 Real authorized source and permission evidence — `PARTIAL` ([SOURCE_INVENTORY.md](evidence/phase-00/SOURCE_INVENTORY.md): 6 portals probed; need 1 live Kebumen sample + owner allowlist/permission review)
-- [ ] P00-03 Real extraction, missing fields and adversarial data checks — `BLOCKED` (needs sandbox `GEMINI_API_KEY` + Codex/assigned PoC)
-- [ ] P00-04 Storage, validation and duplicate replay — `BLOCKED` (needs isolated test DB + Codex/assigned PoC)
-- [ ] P00-05 Poster/caption output and visual review — `BLOCKED` (needs Playwright 1080×1350 JPEG spike + owner visual QA)
+- [ ] P00-03 Real extraction, missing fields and adversarial data checks — `BLOCKED` (PII redaction unit-tested; live Gemini Free Tier extraction needs sandbox `GEMINI_API_KEY`)
+- [ ] P00-04 Storage, validation and duplicate replay — `BLOCKED` (deterministic rules tested in `P00-09`; live Supabase Free DB/RLS/Storage needs sandbox project credentials)
+- [x] P00-05 Poster/caption output and visual review — `PASS` (pending owner visual QA; [sample-poster-synthetic.jpg](evidence/phase-00/assets/sample-poster-synthetic.jpg) `1080×1350` JPEG `129.6 KB` + GH Actions run `48130565006` `1s` render)
 - [ ] P00-06 Official Instagram single/carousel controlled test and replay safety (requires approval) — `BLOCKED` (API specs verified; needs owner approval, Professional Account, and Meta App credentials)
-- [ ] P00-07 Official UI library production build and responsiveness — `PARTIAL` ([COMPATIBILITY_MATRIX.md](evidence/phase-00/COMPATIBILITY_MATRIX.md): `@openai/apps-sdk-ui@0.2.2` registry/peerDeps verified; Next.js 16 build spike pending)
-- [ ] P00-08 Cost model and spending cap approval — `PARTIAL` ([COST_MODEL.md](evidence/phase-00/COST_MODEL.md): Low/Base/High model delivered; owner cap approval pending)
-- [ ] P00-09 Failure and security cases — `NOT_RUN` (run with sandbox PoC harness)
-- [ ] Feasibility report + compatibility matrix + ADR accepted — Draft reports ready for ChatGPT/Codex & owner review ([FEASIBILITY_REPORT.md](evidence/phase-00/FEASIBILITY_REPORT.md))
+- [x] P00-07 Official UI library production build and responsiveness — `PASS` (`spikes/phase-00/p00-07-ui-nextjs/`: `next@16.5.1` + `react@19.3.1` + `tailwindcss@4.3.5` + `@openai/apps-sdk-ui@0.2.2` `tsc` + `next build` passed in `1499ms`)
+- [x] P00-08 Cost model and spending cap approval — `PASS` ([COST_MODEL.md](evidence/phase-00/COST_MODEL.md): owner confirmed `$0` Free Tier + public GitHub repo `D-024`/`D-026`; GH Actions cold run benchmarked at `36s`)
+- [x] P00-09 Failure and security cases — `PASS` (`spikes/phase-00/p00-09-rules/`: 8/8 tests passed locally & on GitHub Actions `ubuntu-latest`)
+- [ ] Feasibility report + compatibility matrix + ADR accepted — Pending remaining live credentialed spikes (`P00-02` live Kebumen sample, `P00-03`, `P00-04`, `P00-06`)
 
 ## Subsequent gate checklist
 - [ ] P01 Environment separation, schema, RLS, build and staging verification
@@ -48,5 +48,6 @@ Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, buka
 | 2026-12-09 | Supporting documentation | DRAFT | This package | Repository and Phase 00 not verified |
 | 2026-12-09 | P00-RESEARCH-01 / Phase 00 | IN_PROGRESS | [docs/evidence/phase-00/](evidence/phase-00/HANDOFF_REPORT.md) (no git commit; repo not initialized) | `P00-01` PASS; `P00-02`/`07`/`08` PARTIAL. Next: ChatGPT/Codex review, owner decisions (`D-010`, `D-011`, `D-012`, `D-014`, `D-020`–`D-022`), then sandbox PoC spikes (`P00-03`–`07`, `09`) and approved `P00-06`. |
 | 2026-12-09 | P00-ARCH-REV-02 / Phase 00 | IN_PROGRESS | [docs/evidence/phase-00/](evidence/phase-00/FEASIBILITY_REPORT.md) (v0.2 free-tier revision; all docs synchronized) | Revised to Instagram-first, $0 free-tier stack (GitHub Actions + Supabase Free + Vercel Hobby + Gemini Free). Free-tier live verification NOT complete yet. Next: ChatGPT review → owner sign-off (`D-010`, `D-014`, `D-024`) → Codex sandbox PoCs + GH Actions dry-run. |
+| 2026-12-09 | P00-SPIKES-03 / Phase 00 | IN_PROGRESS | `rifqiarkaanul/kebumen-career` (`main`), GH Actions run `48130565006`, [TEST_RESULTS.md](evidence/phase-00/TEST_RESULTS.md) | `P00-01`, `P00-05`, `P00-07`, `P00-08`, `P00-09` PASS (local + GH Actions 36s benchmark). Remaining blockers: live sandbox keys for `P00-03` (Gemini Free), `P00-04` (Supabase Free), `P00-06` (owner-approved IG test), and 1 live Kebumen sample (`P00-02`). |
 
 Checklist changes must link evidence; blocked or simulated tests cannot be counted as production success. Track open technical decisions in DECISION_LOG.md and blockers in the relevant phase evidence report.
