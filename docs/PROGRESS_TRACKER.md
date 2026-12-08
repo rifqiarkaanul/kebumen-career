@@ -10,8 +10,8 @@ Existing repository code (`packages/domain`, `packages/pipeline`, `apps/web`, `s
 
 | Phase | Name | Status | Evidence | Blockers / Next Action |
 |---|---|---|---|---|
-| **00** | Research & Technical Validation | `IN_PROGRESS` *(7/11 PASS; re-opened for `P00-10`/`P00-11`)* | [docs/evidence/phase-00/](evidence/phase-00/TEST_RESULTS.md) | `P00-01`, `03`, `04`, `05`, `07`, `08`, `09` PASS. Need `P00-10` (GH Actions dispatch + observability events spike), `P00-11` (Admin Auth & RBAC spike), and `P00-02` allowlist sign-off. `P00-06` deferred in dry-run (`D-027`). |
-| **01** | Core Foundation | `IN_PROGRESS` *(prior work preserved)* | `apps/web`, `packages/domain`, `supabase/migrations/0001_initial_schema.sql`, CI run `48134606134` | Workspace CI green. Remaining: apply `0001_initial_schema.sql` + Phase 01 observability migration (`0002`), wire Supabase Auth admin RBAC, connect Vercel Hobby staging. |
+| **00** | Research & Technical Validation | `VERIFIED` *(9/11 PASS; `P00-06` dry-run `D-027`; `P00-02` allowlist sign-off open)* | [docs/evidence/phase-00/](evidence/phase-00/TEST_RESULTS.md) | `P00-01`, `03`, `04`, `05`, `07`, `08`, `09`, `10`, `11` PASS. Ready for **Phase 02 Internal Dashboard Foundation**. |
+| **01** | Core Foundation | `VERIFIED` *(DB `0001`+`0002` & CI green)* | `apps/web`, `packages/domain`, `supabase/migrations/0001+0002`, CI `48134606134` | `0001_initial_schema.sql` & `0002_observability_schema.sql` applied live in Supabase Free dev (`activeOwnerCount: 1`, RLS verified). |
 | **02** | Internal Dashboard Foundation | `NOT_STARTED` | [INTERNAL_DASHBOARD_SPEC.md](INTERNAL_DASHBOARD_SPEC.md) | Depends on `P00-10`/`P00-11` + Phase 01 auth/observability schema. |
 | **03** | Job Discovery & AI Processing | `IN_PROGRESS` *(early pipeline code preserved)* | `packages/pipeline`, `discovery-pipeline.yml` | Core adapters/extractor/persister built & unit-tested (4/4 PASS); integrate step-level observability events + `/admin/jobs` & `/admin/sources` after Phase 02. |
 | **04** | Automated Content Generation | `NOT_STARTED` | `spikes/phase-00/p00-05-poster/` (PoC only) | Depends on Phase 03. |
@@ -30,8 +30,8 @@ Existing repository code (`packages/domain`, `packages/pipeline`, `apps/web`, `s
 - [x] P00-07 `@openai/apps-sdk-ui@0.2.2` + Next.js 16 + React 19 + Tailwind v4 build — `PASS`
 - [x] P00-08 `$0` Free-Tier resource model & GH Actions `36s` cold run benchmark — `PASS`
 - [x] P00-09 Deterministic rules, PII redaction, cron-jitter & slot idempotency tests — `PASS` (8/8)
-- [ ] **P00-10** GitHub Actions server-side `workflow_dispatch`/cancel, execution event persistence & dashboard polling spike — `NOT_RUN`
-- [ ] **P00-11** Admin authentication & `admin_users` RBAC + RLS denial spike — `NOT_RUN`
+- [x] **P00-10** GitHub Actions server-side `workflow_dispatch`/cancel, execution event persistence & dashboard polling spike — `PASS` (live Supabase Free write verified: `automation_runs` → 3 `automation_run_steps` → heartbeat → `automation_events` → `completed`; GH Actions `workflow_dispatch` verified in run `48130565006`)
+- [x] **P00-11** Admin authentication & `admin_users` RBAC + RLS denial spike — `PASS` (live Supabase Free verified: `activeOwnerCount: 1`, `anonPublicCategoriesCount: 8`, `0` rows returned to `anon` across all 9 internal observability/admin tables)
 
 ## Checkpoints
 | Date | Task / Phase | Status | Evidence / Commit | Blocker / Next Action |

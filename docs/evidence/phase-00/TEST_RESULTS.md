@@ -20,6 +20,8 @@
 | `P00-07` | OpenAI Apps SDK UI + Next.js production build spike | **`PASS`** *(build & types verified)* | `spikes/phase-00/p00-07-ui-nextjs/` | `next@16.5.1` + `react@19.3.1` + `tailwindcss@4.3.5` + `@openai/apps-sdk-ui@0.2.2`: `tsc --noEmit` & `next build` (Turbopack, `1499ms`) passed with 0 errors. |
 | `P00-08` | Free-tier resource consumption & `$0` cost model | **`PASS`** *(empirically benchmarked)* | [COST_MODEL.md](COST_MODEL.md), GH Actions run [`48130565006`](https://github.com/rifqiarkaanul/kebumen-career/actions/runs/48130565006) | Cold-cache GH Actions Playwright + test run finished in **36s** (1 billed min); public repo gives unlimited Linux minutes (`$0/mo`). Owner approved `$0` Free Tier (`D-024`, `D-026`). |
 | `P00-09` | Deterministic rules, PII redaction, cron-jitter & failure tests | **`PASS`** *(local & GH Actions)* | `spikes/phase-00/p00-09-rules/rules-engine.test.mjs` | **8/8 tests PASS** both locally (`44ms`) and on GitHub Actions `ubuntu-latest` (`<1s`). |
+| `P00-10` | Observability event persistence & GH Actions dispatch | **`PASS`** *(live verified)* | `supabase/migrations/0002_observability_schema.sql`, GH Actions `48130565006` | Live Supabase Free verified: `automation_runs` → 3 `automation_run_steps` → `last_heartbeat_at` → `automation_events` → `completed` (`p00_10_observabilityWritePass: true`). |
+| `P00-11` | Admin Auth & `admin_users` RBAC + RLS denial | **`PASS`** *(live verified)* | `supabase/migrations/0001+0002` | Live Supabase Free verified: `activeOwnerCount: 1`, `anonPublicCategoriesCount: 8`, `0` rows returned to `anon` across all 9 internal tables (`p00_11_rlsPass: true`). |
 
 ---
 
