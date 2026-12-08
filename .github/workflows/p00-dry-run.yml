@@ -1,0 +1,48 @@
+name: Phase 00 Free-Tier Dry-Run Benchmark
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: p00-dry-run
+  cancel-in-progress: false
+
+jobs:
+  p00-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run P00-09 deterministic rule & safety tests
+        run: node --test spikes/phase-00/p00-09-rules/rules-engine.test.mjs
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-1.65.2
+
+      - name: Install P00-05 poster dependencies
+        working-directory: spikes/phase-00/p00-05-poster
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Install Playwright Chromium
+        working-directory: spikes/phase-00/p00-05-poster
+        run: npx playwright install chromium --with-deps
+
+      - name: Render 1080x1350 sRGB JPEG poster (synthetic dry-run)
+        working-directory: spikes/phase-00/p00-05-poster
+        run: node render-poster.mjs --out=out/dry-run-poster.jpg

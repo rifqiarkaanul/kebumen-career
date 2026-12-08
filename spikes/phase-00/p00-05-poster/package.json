@@ -1,0 +1,12 @@
+{
+  "name": "p00-05-poster-spike",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "render": "node render-poster.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.65.2"
+  }
+}
