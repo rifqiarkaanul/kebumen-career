@@ -14,7 +14,7 @@ Dokumen pendukung. Detail implementasi yang belum diuji merupakan proposal, buka
 |---|---|---|---|
 | 00 Feasibility | ACCEPTED | [docs/evidence/phase-00/](evidence/phase-00/TEST_RESULTS.md) | Accepted by owner (2026-12-09) with `P00-06` live Instagram deferred in dry-run mode (`D-027`). 7/9 passed (`P00-01`, `03`, `04`, `05`, `07`, `08`, `09`). |
 | 01 Foundation | IN_PROGRESS | `package.json`, `packages/domain`, `apps/web`, `supabase/migrations/0001_initial_schema.sql`, `.github/workflows/ci.yml` | Workspace install, domain tests (4/4), typecheck, and Next.js 16 + Apps SDK UI build passed. Remaining for P01 exit: apply `0001_initial_schema.sql` to Supabase dev + connect Vercel Hobby staging. |
-| 02 Job automation | NOT_STARTED | — | Foundation |
+| 02 Job automation | IN_PROGRESS | `packages/pipeline`, `.github/workflows/discovery-pipeline.yml` | Native HTTP E-Makaryo adapter, SSRF allowlist, PII-stripped `gemini-3.5-flash-lite` extractor, Supabase persister, Telegram alerts & 4/4 pipeline unit tests built and verified. Pending: apply `0001_initial_schema.sql` to Supabase dev + add GitHub Actions secrets. |
 | 03 Publishing | NOT_STARTED | — | Automation |
 | 04 Public website | NOT_STARTED | — | Publishing gate |
 | 05 Admin | NOT_STARTED | — | Public + publishing |

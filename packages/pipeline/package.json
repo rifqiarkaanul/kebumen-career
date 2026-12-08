@@ -1,0 +1,24 @@
+{
+  "name": "@kebumen-career/pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm build && node --test tests/*.test.mjs",
+    "discovery": "pnpm build && node dist/run-discovery.js"
+  },
+  "dependencies": {
+    "@google/genai": "3.8.0",
+    "@kebumen-career/domain": "workspace:*",
+    "@supabase/supabase-js": "2.120.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

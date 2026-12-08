@@ -1,0 +1,61 @@
+name: Discovery Pipeline (WF-01 to WF-04)
+
+on:
+  schedule:
+    # Every 3 hours at :15 UTC (off-minute to avoid :00 UTC cron congestion)
+    - cron: "15 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run in dry-run mode (no DB writes)"
+        type: boolean
+        default: true
+      limit:
+        description: "Max listings to inspect per source"
+        type: string
+        default: "3"
+
+concurrency:
+  group: discovery-pipeline
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build domain & pipeline packages
+        run: pnpm --filter @kebumen-career/domain build && pnpm --filter @kebumen-career/pipeline build
+
+      - name: Run discovery pipeline
+        env:
+          PIPELINE_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+          DISCOVERY_LIMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.limit || '5' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: "gemini-3.5-flash-lite"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then
+            echo "Supabase secrets not configured in GitHub Actions yet — running in safe dry-run mode."
+            PIPELINE_DRY_RUN=true pnpm --filter @kebumen-career/pipeline discovery -- --dry-run
+          else
+            pnpm --filter @kebumen-career/pipeline discovery
+          fi
