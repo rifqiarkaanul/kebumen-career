@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
+import { SubmitJobClient } from "@/components/SubmitJobClient";
 
 export const metadata: Metadata = {
   title: "Kirim Lowongan",
+  description:
+    "Kirim informasi lowongan kerja resmi untuk perusahaan, UMKM, dan instansi di Kabupaten Kebumen.",
 };
 
 export default function SubmitJobPage() {
-  return (
-    <div className="space-y-4 max-w-2xl">
-      <h1 className="text-2xl font-semibold tracking-tight">Kirim Informasi Lowongan</h1>
-      <p className="text-sm text-secondary">
-        Form pengiriman lowongan resmi untuk perusahaan, UMKM, dan instansi di Kabupaten Kebumen
-        akan diaktifkan pada Phase 02/04 dengan validasi otomatis dan konfirmasi keakuratan data.
-      </p>
-    </div>
-  );
+  return <SubmitJobClient />;
 }
