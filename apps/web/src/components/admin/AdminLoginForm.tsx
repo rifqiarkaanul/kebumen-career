@@ -41,18 +41,21 @@ export function AdminLoginForm() {
 
   return (
     <AppsSDKUIProvider linkComponent={Link}>
-      <div className="min-h-screen w-full flex items-center justify-center px-4 bg-[#f9f9f9] dark:bg-[#171717]">
-        <div className="w-full max-w-sm rounded-2xl border border-subtle bg-surface p-6 shadow-sm space-y-6">
+      <div className="min-h-screen w-full flex items-center justify-center px-4 bg-[#f4f4f5] dark:bg-[#0e0e10]">
+        <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#161618] ring-1 ring-black/[0.07] dark:ring-white/[0.08] p-7 shadow-[0_8px_30px_rgba(0,0,0,0.06)] space-y-6">
           <header className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black text-white dark:bg-white dark:text-black text-xs font-bold">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-[11px] font-bold tracking-tight shadow-xs">
                 KC
               </span>
-              <span className="text-sm font-semibold">Kebumen Career</span>
+              <div className="leading-none">
+                <span className="text-sm font-semibold block">Kebumen Career</span>
+                <span className="text-[10.5px] text-neutral-500">Control Center</span>
+              </div>
             </div>
-            <h1 className="text-xl font-semibold tracking-tight pt-1">Internal Dashboard</h1>
+            <h1 className="text-xl font-semibold tracking-tight pt-2">Masuk Administrator</h1>
             <p className="text-xs text-secondary">
-              Masuk dengan akun administrator terotorisasi (`admin_users`).
+              Autentikasi RBAC terverifikasi untuk mengelola otomasi &amp; kurasi lowongan.
             </p>
           </header>
 

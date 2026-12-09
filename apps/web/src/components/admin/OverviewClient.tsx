@@ -57,6 +57,7 @@ export function OverviewClient() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activityFilter, setActivityFilter] = useState<"all" | "active" | "completed" | "attention">("all");
 
   const load = useCallback(async (isBg = false) => {
     if (isBg) setRefreshing(true);
@@ -145,6 +146,12 @@ export function OverviewClient() {
   ];
 
   const slots = Array.isArray(data.settings.slotsWib) ? data.settings.slotsWib : ["07:00", "17:00"];
+  const filteredRuns = data.recentRuns.filter((run) => {
+    if (activityFilter === "active") return ["queued", "running", "retrying"].includes(run.effectiveStatus);
+    if (activityFilter === "completed") return run.effectiveStatus === "completed";
+    if (activityFilter === "attention") return run.isStale || ["failed", "unknown_stale", "partially_completed"].includes(run.effectiveStatus);
+    return true;
+  });
 
   return (
     <div className="space-y-6">
@@ -200,16 +207,16 @@ export function OverviewClient() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {pipelineStages.map((stage) => (
             <Link
               key={stage.key}
               href={stage.href}
-              className="group rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-4 hover:border-black/20 dark:hover:border-white/25 transition-colors flex flex-col justify-between gap-3"
+              className="group rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#1c1c1f] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-black/20 dark:hover:border-white/20 hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all flex flex-col justify-between gap-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-secondary">{stage.title}</span>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/[0.04] dark:bg-white/[0.07] text-neutral-700 dark:text-neutral-200">
+                <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{stage.title}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-neutral-100 dark:bg-white/[0.06] text-neutral-700 dark:text-neutral-200 group-hover:bg-neutral-900 group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-neutral-900 transition-colors">
                   <svg
                     className="h-3.5 w-3.5"
                     fill="none"
@@ -224,7 +231,7 @@ export function OverviewClient() {
               </div>
               <div>
                 <p className="text-3xl font-semibold tabular-nums tracking-tight">{stage.value}</p>
-                <p className="text-xs text-secondary mt-1">{stage.hint}</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">{stage.hint}</p>
               </div>
             </Link>
           ))}
@@ -234,7 +241,7 @@ export function OverviewClient() {
       {/* 3. Visual Two-Column Split: Instagram Slots + Recent Automation Activity */}
       <section className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         {/* Left: Today's 2 Instagram Slots */}
-        <div className="lg:col-span-2 rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-5 space-y-4">
+        <div className="lg:col-span-2 rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#1c1c1f] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">Jadwal Instagram Hari Ini</h2>
             <Link href="/admin/publishing" className="text-xs text-secondary hover:underline">
@@ -246,11 +253,24 @@ export function OverviewClient() {
             {slots.map((time, idx) => (
               <div
                 key={time}
-                className="rounded-lg bg-black/[0.025] dark:bg-white/[0.04] px-3.5 py-3 flex items-center justify-between gap-3"
+                className="rounded-xl border border-black/[0.05] dark:border-white/[0.06] bg-neutral-50/80 dark:bg-white/[0.03] px-3.5 py-3 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-base" aria-hidden="true">
-                    {idx === 0 ? "☀️" : "🌇"}
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white dark:bg-white/[0.07] ring-1 ring-black/[0.06] dark:ring-white/[0.08] text-neutral-700 dark:text-neutral-200"
+                    aria-hidden="true"
+                  >
+                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d={
+                          idx === 0
+                            ? "M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+                            : "M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+                        }
+                      />
+                    </svg>
                   </span>
                   <div>
                     <p className="text-sm font-medium">
@@ -263,7 +283,7 @@ export function OverviewClient() {
                     </p>
                   </div>
                 </div>
-                <Badge color={data.settings.publishingEnabled ? "info" : "secondary"}>
+                <Badge color={data.settings.publishingEnabled ? "info" : "secondary"} size="sm">
                   {data.settings.publishingEnabled ? "Siap" : "Paused"}
                 </Badge>
               </div>
@@ -271,36 +291,56 @@ export function OverviewClient() {
           </div>
         </div>
 
-        {/* Right: Recent Automation Runs (Human-readable visual list) */}
-        <div className="lg:col-span-3 rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Aktivitas Otomasi Terbaru</h2>
-            <Link href="/admin/automation" className="text-xs text-secondary hover:underline">
-              Lihat semua →
-            </Link>
+        {/* Right: Recent Automation Runs (History timeline with segmented filter) */}
+        <div className="lg:col-span-3 rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#1c1c1f] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Riwayat Aktivitas Otomasi</h2>
+            <div className="flex items-center gap-1 rounded-lg bg-neutral-100 dark:bg-white/[0.06] p-0.5 text-[11px]">
+              {(
+                [
+                  ["all", "Semua"],
+                  ["active", "Aktif"],
+                  ["completed", "Selesai"],
+                  ["attention", "Perhatian"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setActivityFilter(key)}
+                  className={`rounded-md px-2 py-1 font-medium transition-all ${
+                    activityFilter === key
+                      ? "bg-white dark:bg-[#26262a] text-neutral-950 dark:text-white shadow-xs"
+                      : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {data.recentRuns.length === 0 ? (
+          {filteredRuns.length === 0 ? (
             <EmptyMessage>
-              <EmptyMessage.Title>Belum ada aktivitas tercatat</EmptyMessage.Title>
+              <EmptyMessage.Title>Belum ada aktivitas pada filter ini</EmptyMessage.Title>
               <EmptyMessage.Description>
                 Riwayat setiap proses otomatis akan tampil di sini secara real-time.
               </EmptyMessage.Description>
             </EmptyMessage>
           ) : (
             <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
-              {data.recentRuns.slice(0, 5).map((run) => {
+              {filteredRuns.slice(0, 5).map((run) => {
                 const key = run.workflow_key || run.workflow_id;
                 const label = WORKFLOW_FRIENDLY_NAME[key] || key;
                 return (
                   <Link
                     key={run.id}
                     href={`/admin/automation/${run.id}`}
-                    className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3 hover:opacity-80 transition-opacity"
+                    className="-mx-2 px-2 py-3 first:pt-1 last:pb-1 rounded-lg flex items-center justify-between gap-3 hover:bg-neutral-50 dark:hover:bg-white/[0.04] transition-colors"
                   >
                     <div className="min-w-0 space-y-0.5">
                       <p className="text-sm font-medium truncate">{label}</p>
-                      <p className="text-xs text-secondary">
+                      <p className="text-xs text-secondary tabular-nums">
                         {run.processed_count} data diproses ·{" "}
                         {new Date(run.started_at).toLocaleString("id-ID", {
                           day: "numeric",
@@ -312,7 +352,7 @@ export function OverviewClient() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <WorkflowStatusBadge status={run.effectiveStatus} />
-                      <span className="text-xs text-secondary">→</span>
+                      <span className="text-xs text-neutral-400">→</span>
                     </div>
                   </Link>
                 );

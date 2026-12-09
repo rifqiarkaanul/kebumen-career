@@ -31,10 +31,12 @@ const SYSTEM_NAV: NavItem[] = [
   { href: "/admin/settings", label: "Settings", icon: "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" },
 ];
 
-function NavIcon({ d }: { d: string }) {
+const ALL_NAV = [...WORKSPACE_NAV, ...SYSTEM_NAV];
+
+function NavIcon({ d, active }: { d: string; active: boolean }) {
   return (
     <svg
-      className="h-4 w-4 shrink-0 opacity-70"
+      className={`h-4 w-4 shrink-0 transition-opacity ${active ? "opacity-100" : "opacity-60 group-hover:opacity-90"}`}
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -48,7 +50,7 @@ function NavIcon({ d }: { d: string }) {
 
 function SidebarToggleIcon() {
   return (
-    <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+    <svg className="h-[17px] w-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
       <rect x="3" y="4" width="18" height="16" rx="2.5" />
       <path strokeLinecap="round" d="M9 4v16" />
     </svg>
@@ -80,20 +82,51 @@ export function DashboardShell({
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
+  const activeNav = ALL_NAV.find((item) => isActive(item.href, item.exact));
+  const currentSectionLabel = activeNav?.label ?? "Internal Dashboard";
   const initials = adminEmail.slice(0, 2).toUpperCase();
 
+  const renderNavGroup = (title: string, items: NavItem[]) => (
+    <div className="space-y-0.5">
+      <p className="px-2.5 pb-1.5 text-[10.5px] font-semibold text-neutral-400 dark:text-neutral-500 uppercase tracking-[0.06em]">
+        {title}
+      </p>
+      {items.map((item) => {
+        const active = isActive(item.href, item.exact);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={() => setMobileOpen(false)}
+            className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-all ${
+              active
+                ? "bg-white dark:bg-[#222226] font-medium text-neutral-950 dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] dark:ring-white/[0.08]"
+                : "text-neutral-600 dark:text-neutral-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-neutral-950 dark:hover:text-white"
+            }`}
+          >
+            <NavIcon d={item.icon} active={active} />
+            <span className="truncate">{item.label}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#f9f9f9] dark:bg-[#171717] border-r border-black/[0.06] dark:border-white/[0.08] select-none">
-      {/* Clean ChatGPT-style seamless top bar (no harsh black divider) */}
-      <div className="flex h-14 items-center justify-between px-3">
+    <div className="flex h-full flex-col bg-[#f4f4f5] dark:bg-[#0e0e10] select-none">
+      {/* Brand header */}
+      <div className="flex h-14 items-center justify-between px-3.5">
         <Link
           href="/admin"
-          className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
+          className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
         >
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-[11px] font-bold tracking-tight">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-[10.5px] font-bold tracking-tight shadow-xs">
             KC
           </span>
-          <span className="text-[14px] font-semibold tracking-tight">Kebumen Career</span>
+          <div className="leading-none">
+            <span className="text-[13.5px] font-semibold tracking-tight block">Kebumen Career</span>
+            <span className="text-[10.5px] text-neutral-500 dark:text-neutral-400">Control Center</span>
+          </div>
         </Link>
         <button
           type="button"
@@ -110,106 +143,67 @@ export function DashboardShell({
       </div>
 
       {/* Scrollable navigation groups */}
-      <nav aria-label="Navigasi Internal Dashboard" className="flex-1 overflow-y-auto px-2.5 py-2 space-y-5">
-        <div className="space-y-0.5">
-          <p className="px-2.5 pb-1 text-[11px] font-medium text-neutral-400 dark:text-neutral-500 uppercase tracking-wider">
-            Workspace
-          </p>
-          {WORKSPACE_NAV.map((item) => {
-            const active = isActive(item.href, item.exact);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] transition-colors ${
-                  active
-                    ? "bg-black/[0.07] dark:bg-white/[0.10] font-medium text-neutral-950 dark:text-white"
-                    : "text-neutral-600 dark:text-neutral-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-neutral-950 dark:hover:text-white"
-                }`}
-              >
-                <NavIcon d={item.icon} />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="space-y-0.5">
-          <p className="px-2.5 pb-1 text-[11px] font-medium text-neutral-400 dark:text-neutral-500 uppercase tracking-wider">
-            System
-          </p>
-          {SYSTEM_NAV.map((item) => {
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] transition-colors ${
-                  active
-                    ? "bg-black/[0.07] dark:bg-white/[0.10] font-medium text-neutral-950 dark:text-white"
-                    : "text-neutral-600 dark:text-neutral-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-neutral-950 dark:hover:text-white"
-                }`}
-              >
-                <NavIcon d={item.icon} />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
+      <nav aria-label="Navigasi Internal Dashboard" className="flex-1 overflow-y-auto px-3 py-2 space-y-6">
+        {renderNavGroup("Workspace", WORKSPACE_NAV)}
+        {renderNavGroup("System", SYSTEM_NAV)}
       </nav>
 
-      {/* Bottom pinned account footer */}
-      <div className="border-t border-black/[0.06] dark:border-white/[0.08] p-3 space-y-2.5">
-        <div className="flex items-center gap-2.5 px-1">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-200 dark:bg-neutral-800 text-xs font-semibold">
-            {initials}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium truncate">{adminEmail}</p>
-            <div className="mt-0.5 flex items-center gap-1.5">
-              <Badge color="secondary">{adminRole}</Badge>
-              <Link href="/" className="text-[11px] text-secondary hover:underline">
-                Web Publik ↗
-              </Link>
+      {/* Bottom pinned account card */}
+      <div className="p-3">
+        <div className="rounded-xl bg-white/80 dark:bg-white/[0.04] ring-1 ring-black/[0.06] dark:ring-white/[0.08] p-2.5 space-y-2.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-900 text-white dark:bg-neutral-200 dark:text-neutral-900 text-[11px] font-semibold">
+              {initials}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium truncate text-neutral-900 dark:text-neutral-100">
+                {adminEmail}
+              </p>
+              <div className="mt-0.5 flex items-center gap-1.5">
+                <Badge color="secondary" size="sm">
+                  {adminRole}
+                </Badge>
+                <Link href="/" className="text-[11px] text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:underline">
+                  Web Publik ↗
+                </Link>
+              </div>
             </div>
           </div>
+          <Button color="secondary" variant="outline" size="sm" className="w-full" onClick={handleLogout}>
+            Keluar
+          </Button>
         </div>
-        <Button color="secondary" variant="outline" size="sm" className="w-full" onClick={handleLogout}>
-          Keluar
-        </Button>
       </div>
     </div>
   );
 
   return (
     <AppsSDKUIProvider linkComponent={Link}>
-      <div className="h-screen w-screen flex overflow-hidden">
+      <div className="h-screen w-screen flex overflow-hidden bg-[#f4f4f5] dark:bg-[#0e0e10]">
         {sidebarOpen && (
-          <aside className="hidden lg:block w-[256px] shrink-0 h-full">
+          <aside className="hidden lg:block w-[252px] shrink-0 h-full">
             {sidebarContent}
           </aside>
         )}
 
         {mobileOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
-            <div className="w-[256px] h-full shadow-xl">{sidebarContent}</div>
+            <div className="w-[260px] h-full shadow-2xl">{sidebarContent}</div>
             <button
               type="button"
               aria-label="Tutup menu"
-              className="flex-1 bg-black/40"
+              className="flex-1 bg-black/40 backdrop-blur-[1px]"
               onClick={() => setMobileOpen(false)}
             />
           </div>
         )}
 
-        {/* Full-frame main canvas */}
-        <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
-          {/* Minimal floating controls when sidebar is collapsed or on mobile */}
-          {(!sidebarOpen || true) && (
-            <div className="h-12 shrink-0 px-4 sm:px-8 flex items-center justify-between">
-              <div className="flex items-center gap-2">
+        {/* Elevated macOS-style inset main canvas */}
+        <div className="flex-1 min-w-0 flex flex-col h-full lg:py-2.5 lg:pr-2.5 overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-[#161618] lg:rounded-2xl lg:ring-1 lg:ring-black/[0.06] dark:lg:ring-white/[0.08] lg:shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
+            {/* Crisp context top bar */}
+            <div className="h-13 shrink-0 px-4 sm:px-7 border-b border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-3 bg-white/80 dark:bg-[#161618]/80 backdrop-blur-sm">
+              <div className="flex items-center gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => setMobileOpen(true)}
@@ -227,17 +221,28 @@ export function DashboardShell({
                     className="hidden lg:inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-neutral-500 hover:text-neutral-900 hover:bg-black/[0.05] dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08]"
                   >
                     <SidebarToggleIcon />
-                    <span>Menu</span>
                   </button>
                 )}
+                <div className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400 truncate">
+                  <span className="hidden sm:inline">Workspace</span>
+                  <span className="hidden sm:inline opacity-40">/</span>
+                  <span className="font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                    {currentSectionLabel}
+                  </span>
+                </div>
               </div>
-              <Badge color="secondary">Free Tier · $0/bln</Badge>
-            </div>
-          )}
 
-          <main className="flex-1 overflow-y-auto px-4 sm:px-8 pb-10">
-            <div className="mx-auto w-full max-w-5xl space-y-6">{children}</div>
-          </main>
+              <div className="flex items-center gap-2 shrink-0">
+                <Badge color="secondary" size="sm">
+                  Free Tier · Rp0
+                </Badge>
+              </div>
+            </div>
+
+            <main className="flex-1 overflow-y-auto px-4 sm:px-7 py-6">
+              <div className="mx-auto w-full max-w-5xl space-y-6">{children}</div>
+            </main>
+          </div>
         </div>
       </div>
     </AppsSDKUIProvider>

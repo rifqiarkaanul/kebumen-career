@@ -6,7 +6,6 @@ import { Badge } from "@openai/apps-sdk-ui/components/Badge";
 import { Button } from "@openai/apps-sdk-ui/components/Button";
 import { EmptyMessage } from "@openai/apps-sdk-ui/components/EmptyMessage";
 import { Input } from "@openai/apps-sdk-ui/components/Input";
-import { Select } from "@openai/apps-sdk-ui/components/Select";
 import { ShimmerText } from "@openai/apps-sdk-ui/components/ShimmerText";
 import { ConfirmDialog } from "./ConfirmDialog";
 
@@ -101,8 +100,28 @@ export function JobsAdminClient() {
         </Button>
       </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="sm:col-span-2">
+      {/* Unified macOS/Linear-style Search & Segmented Filter Toolbar */}
+      <div className="rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-neutral-50/70 dark:bg-white/[0.03] p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl bg-neutral-200/60 dark:bg-white/[0.06] p-1">
+          {STATUS_OPTIONS.map((opt) => {
+            const active = statusFilter === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setStatusFilter(opt.value)}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
+                  active
+                    ? "bg-white dark:bg-[#222226] text-neutral-950 dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                    : "text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="w-full lg:w-72">
           <Input
             aria-label="Cari judul lowongan"
             placeholder="Cari posisi lowongan..."
@@ -110,12 +129,6 @@ export function JobsAdminClient() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <Select
-          aria-label="Filter status validasi"
-          value={statusFilter}
-          onChange={(opt) => setStatusFilter(opt?.value ?? "all")}
-          options={STATUS_OPTIONS}
-        />
       </div>
 
       {error && <Alert color="danger" title="Terjadi Kesalahan" description={error} />}
